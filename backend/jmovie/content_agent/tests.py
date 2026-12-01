@@ -1864,19 +1864,25 @@ CRAWL_SERIES_HTML = """<html><head><title>Test Show</title></head><body>
 </div>
 </body></html>"""
 
-CRAWL_EP1_HTML = """<html><head><title>Test Show قسمت ۱</title></head><body>
-<h1>Test Show - قسمت ۱</h1>
-<a href="https://dl.example.com/files/opaque-a1.mkv">دانلود 720p</a>
+# تیتر کلی و نام فایل بی‌ربط؛ تعلق فقط از لینک برگشت به صفحه‌ی سریال
+CRAWL_EP1_HTML = """<html><head><title>دانلود</title></head><body>
+<nav><a href="https://dl.example.com/show/test-show/">دانلود سریال تست</a></nav>
+<p>قسمت ۱ با کیفیت 720p</p>
+<a href="https://dl.example.com/files/f720-a.mkv">دانلود</a>
 </body></html>"""
 
-CRAWL_EP2_HTML = """<html><head><title>Test Show قسمت ۲</title></head><body>
-<h1>Test Show - قسمت ۲</h1>
-<a href="https://dl.example.com/files/opaque-a2.mkv">دانلود 720p</a>
+CRAWL_EP2_HTML = """<html><head><title>دانلود</title></head><body>
+<nav><a href="https://dl.example.com/show/test-show/">دانلود سریال تست</a></nav>
+<p>قسمت ۲ با کیفیت 720p</p>
+<a href="https://dl.example.com/files/f720-b.mkv">دانلود</a>
 </body></html>"""
 
-CRAWL_FOREIGN_HTML = """<html><head><title>Other Show قسمت ۱</title></head><body>
-<h1>Other Show - قسمت ۱</h1>
-<a href="https://dl.example.com/files/Other.Show.S01E01.720p.mkv">دانلود 720p</a>
+# صفحه‌ی قسمت سریال دیگر: فایل واقعی با شماره‌ی قسمت دارد، اما لینک
+# برگشتش به صفحه‌ی سریال خودش است، نه این سریال -> باید رد شود
+CRAWL_FOREIGN_HTML = """<html><head><title>دانلود</title></head><body>
+<nav><a href="https://dl.example.com/show/other-show/">دانلود سریال دیگر</a></nav>
+<p>قسمت ۱ با کیفیت 720p</p>
+<a href="https://dl.example.com/files/Other.Show.S01E01.720p.mkv">دانلود</a>
 </body></html>"""
 
 
@@ -1901,11 +1907,11 @@ class SeriesContentCrawlTest(SeriesForeignLinksTest):
         self.assertGreaterEqual(summary["stats"]["content_links_followed"], 3)
         self.assertEqual(
             {d.url for d in self._downloads_of(self.ep1)},
-            {"https://dl.example.com/files/opaque-a1.mkv"},
+            {"https://dl.example.com/files/f720-a.mkv"},
         )
         self.assertEqual(
             {d.url for d in self._downloads_of(self.ep2)},
-            {"https://dl.example.com/files/opaque-a2.mkv"},
+            {"https://dl.example.com/files/f720-b.mkv"},
         )
         from downloads.models import Download
 
