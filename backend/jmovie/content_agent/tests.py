@@ -1849,3 +1849,64 @@ class SeriesInvisibleEpisodesTest(SeriesForeignLinksTest):
             {d.url for d in self._downloads_of(self.ep1)},
             {"https://dl.example.com/files/Test.Show.S01E01.720p.mkv"},
         )
+
+
+# ---------------------------------------------------------------------------
+# خزش نجات: قسمت‌ها با عنوان داستانی/آی‌دی عددی لینک شده‌اند و هیچ
+# نشانه‌ی بیرونی (قسمت/اسلاگ) ندارند؛ فقط خود صفحه‌ی قسمت مشخص می‌کند
+# ---------------------------------------------------------------------------
+CRAWL_SERIES_HTML = """<html><head><title>Test Show</title></head><body>
+<h1>Test Show</h1>
+<div class="posts">
+<a href="https://dl.example.com/post/501/">آغاز ماجرا</a>
+<a href="https://dl.example.com/post/502/">پایان بازی</a>
+<a href="https://dl.example.com/post/999/">مطلبی از سریال دیگر</a>
+</div>
+</body></html>"""
+
+CRAWL_EP1_HTML = """<html><head><title>Test Show قسمت ۱</title></head><body>
+<h1>Test Show - قسمت ۱</h1>
+<a href="https://dl.example.com/files/opaque-a1.mkv">دانلود 720p</a>
+</body></html>"""
+
+CRAWL_EP2_HTML = """<html><head><title>Test Show قسمت ۲</title></head><body>
+<h1>Test Show - قسمت ۲</h1>
+<a href="https://dl.example.com/files/opaque-a2.mkv">دانلود 720p</a>
+</body></html>"""
+
+CRAWL_FOREIGN_HTML = """<html><head><title>Other Show قسمت ۱</title></head><body>
+<h1>Other Show - قسمت ۱</h1>
+<a href="https://dl.example.com/files/Other.Show.S01E01.720p.mkv">دانلود 720p</a>
+</body></html>"""
+
+
+class SeriesContentCrawlTest(SeriesForeignLinksTest):
+    """رگرسیون خزش نجات روی لینک‌های محتوایی صفحه‌ی سریال."""
+
+    def test_story_titled_episode_posts_found_by_crawl(self):
+        def fake(_session, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "/post/501/" in url:
+                return CRAWL_EP1_HTML, url
+            if "/post/502/" in url:
+                return CRAWL_EP2_HTML, url
+            if "/post/999/" in url:
+                return CRAWL_FOREIGN_HTML, url
+            return CRAWL_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(summary["found"], 2)
+        self.assertGreaterEqual(summary["stats"]["content_links_followed"], 3)
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep1)},
+            {"https://dl.example.com/files/opaque-a1.mkv"},
+        )
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep2)},
+            {"https://dl.example.com/files/opaque-a2.mkv"},
+        )
+        from downloads.models import Download
+
+        self.assertFalse(Download.objects.filter(url__icontains="Other.Show").exists())

@@ -40,6 +40,9 @@ TIMEOUT = 20
 MAX_CANDIDATE_PAGES = 2
 # سقف صفحه‌های جدا‌ی قسمت‌ها که برای یک سریال دنبال می‌شود
 MAX_EPISODE_PAGES = 100
+# سقف خزش نجات روی لینک‌های محتوایی صفحه‌ی سریالِ تأییدشده‌ای که هیچ
+# کاندیدا/لینک شناخته‌شده‌ای ندارد
+MAX_CONTENT_CRAWL = 40
 
 MEDIA_EXTENSIONS = (".mkv", ".mp4", ".avi", ".mov", ".wmv", ".zip", ".rar", ".7z")
 SKIP_HREF_PARTS = (
@@ -900,6 +903,7 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
         "episode_pages_rejected": 0,
         "links_extracted": 0,
         "imported_episodes": 0,
+        "content_links_followed": 0,
     }
 
     def episode_candidate_priority(candidate):
@@ -1015,6 +1019,93 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                         found_links.append(link)
                 return found_links
 
+            def follow_content_links(from_html, from_url):
+                """خزش محدود نجات: صفحه‌ی سریال تأیید شده ولی هیچ
+                کاندیدا/لینک شناخته‌شده‌ای روی آن نیست (قسمت‌ها با عنوان
+                داستانی یا آی‌دی عددی لینک شده‌اند و از بیرون قابل حدس
+                نیستند). همه‌ی لینک‌های محتوایی صفحه — جز ناوبری/کناری —
+                تا سقفی دنبال و تک‌تک با اسلاگ/تیتر/نام فایل راستی‌آزمایی
+                می‌شوند؛ صفحه‌ی خارجی رد می‌شود."""
+                host = urlparse(from_url).netloc
+                spans = _anchor_spans(from_html)
+                flags = _chrome_flags(from_html, spans, use_hints=True)
+                if spans and all(flags):
+                    flags = [False] * len(spans)
+                skip_parts = (
+                    "/tag/", "/tags/", "/category/", "/author/", "/feed",
+                    "/wp-", "/search", "/page/", "?s=",
+                )
+                urls = []
+                seen_local = set()
+                for (href, text, _s, _e), in_chrome in zip(spans, flags):
+                    if in_chrome or not href or href.startswith("#"):
+                        continue
+                    absolute = urljoin(from_url, href)
+                    parsed = urlparse(absolute)
+                    if parsed.netloc and not _same_site(host, parsed.netloc):
+                        continue
+                    if parsed.path.lower().endswith(MEDIA_EXTENSIONS):
+                        continue
+                    if parsed.path in ("", "/") or absolute == from_url:
+                        continue
+                    if any(part in absolute.lower() for part in skip_parts):
+                        continue
+                    if _is_trailer_link(absolute, text):
+                        continue
+                    if absolute not in seen_local:
+                        seen_local.add(absolute)
+                        urls.append((absolute, text))
+
+                def _priority(item):
+                    url_norm = _normalize(unquote(item[0]))
+                    if slug_key and slug_key <= set(url_norm.split()):
+                        return 0
+                    return 0 if _title_match(url_norm, en_tokens, fa_tokens) else 1
+
+                urls.sort(key=_priority)
+                collected = []
+                for abs_url, label_text in urls[:MAX_CONTENT_CRAWL]:
+                    if abs_url in fetched:
+                        continue
+                    fetched.add(abs_url)
+                    stats["content_links_followed"] += 1
+                    try:
+                        c_html, c_final = fetch_html(session, abs_url)
+                    except Exception:
+                        continue
+                    c_links = extract_download_links(c_html, c_final)
+                    if not (
+                        page_belongs_to_series(c_html, c_final)
+                        or page_links_belong(c_links)
+                    ):
+                        stats["episode_pages_rejected"] += 1
+                        continue
+                    stats["episode_pages_accepted"] += 1
+                    inner_urls = {
+                        c[0] for c in _episode_page_candidates(c_html, c_final)
+                    }
+                    own_links = [
+                        link for link in c_links if link["url"] not in inner_urls
+                    ]
+                    if len(own_links) != len(c_links) or not own_links:
+                        own_links = own_links + follow_episode_pages(
+                            c_html, c_final, 1
+                        )
+                    # شماره‌ی قسمت از تیتر خود صفحه یا برچسب لینک ارجاع‌دهنده
+                    h_season, h_episode = _season_episode_of(_heading_text(c_html))
+                    l_season, l_episode = _season_episode_of(label_text)
+                    ref_season = h_season if h_season is not None else l_season
+                    ref_episode = h_episode if h_episode is not None else l_episode
+                    for link in own_links:
+                        if link.get("episode") is None and ref_episode is not None:
+                            link["episode"] = ref_episode
+                            if link.get("season") is None:
+                                link["season"] = ref_season
+                        elif link.get("season") is None and ref_season is not None:
+                            link["season"] = ref_season
+                        collected.append(link)
+                return collected
+
             links.extend(follow_episode_pages(html, final_url, 0))
             # بعضی قالب‌ها فهرست قسمت‌ها را داخل iframe می‌گذارند؛ در آن
             # صورت روی خود صفحه هیچ لینک/کاندیدایی نیست و باید داخل
@@ -1046,6 +1137,14 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                         frame_html, frame_final, 1
                     )
                 links.extend(frame_links)
+            if not links or all(
+                link.get("episode") is None for link in links
+            ):
+                # نجات نهایی همین صفحه: صفحه تأیید شده ولی هیچ کاندیدا/
+                # لینکِ قسمت‌داری نداشت (لینک‌های بی‌قسمت روی هاست dl.*
+                # ممکن است خودِ پست‌های قسمت باشند)؛ لینک‌های محتوایی‌اش
+                # با راستی‌آزمایی تک‌تک دنبال می‌شوند.
+                links.extend(follow_content_links(html, final_url))
         if not links or is_series:
             # صفحه‌ی اثر گاهی فقط دکمه‌ی «دانلود» دارد و لینک‌ها صفحه‌ی جدا
             # هستند؛ برای سریال این صفحه (فهرست همه‌ی قسمت‌ها) حتی وقتی روی
@@ -1117,7 +1216,8 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                 f" (تشخیص: صفحه‌ی سریال قبول‌شده {stats['series_pages_accepted']}، "
                 f"کاندیدای قسمت {stats['episode_candidates']}، صفحه‌ی قسمت قبول‌شده "
                 f"{stats['episode_pages_accepted']}، ردشده {stats['episode_pages_rejected']}، "
-                f"لینک استخراج‌شده {stats['links_extracted']}، قسمت ثبت‌شده {stats['imported_episodes']})"
+                f"لینک استخراج‌شده {stats['links_extracted']}، قسمت ثبت‌شده {stats['imported_episodes']}، "
+                f"لینک محتوایی دنبال‌شده {stats['content_links_followed']})"
             )
         else:
             result["reason"] = "صفحه‌ی اثر در سایت دوم پیدا شد، اما لینک دانلودی از آن خوانده نشد."
