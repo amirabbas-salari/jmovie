@@ -1916,3 +1916,180 @@ class SeriesContentCrawlTest(SeriesForeignLinksTest):
         from downloads.models import Download
 
         self.assertFalse(Download.objects.filter(url__icontains="Other.Show").exists())
+
+
+# ---------------------------------------------------------------------------
+# نسخه‌ی کامل/چاپی صفحه: قالب‌هایی مثل Film2Media باکس دانلود را پشت
+# دکمه‌ی «مشاهده لینک‌ها» و جاوااسکریپت می‌گذارند و HTML اولیه‌ی صفحه‌ی
+# سریال هیچ لینک خوانایی ندارد؛ اما نسخه‌ی چاپی همان صفحه کل باکس را
+# (فصل/کیفیت/قسمت NN با نام فایل SxxExx روی CDN جدا) در HTML دارد.
+# ---------------------------------------------------------------------------
+JS_GATED_SERIES_HTML = """<html><head><title>دانلود سریال Test Show</title></head><body>
+<h1>Test Show 2023</h1>
+<div class="download-box" id="downloads">
+<h2>باکس دانلود</h2>
+<h3>فصل اول</h3>
+<p>کیفیت: BluRay 1080p</p>
+<p>انکودر: PAHE</p>
+<a href="#" class="show-links">مشاهده لینک ها</a>
+<div class="episodes"></div>
+</div>
+<aside><a href="https://dl.example.com/show/other-show/">سریال دیگر</a></aside>
+</body></html>"""
+
+PRINT_VARIANT_HTML = """<html><head><title>دانلود سریال Test Show</title></head><body>
+<h1>Test Show 2023</h1>
+<div class="download-box">
+<h3>فصل اول</h3>
+<p>کیفیت: BluRay 1080p</p>
+<p>انکودر: PAHE</p>
+<a href="https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E01.1080p.Pahe.Farsi.Sub.mkv?v=111">قسمت 01</a>
+<a href="https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E02.1080p.Pahe.Farsi.Sub.mkv?v=222">قسمت 02</a>
+<p>کیفیت: BluRay 480p</p>
+<a href="https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E01.480p.Pahe.Farsi.Sub.mkv?v=333">قسمت 01</a>
+</div>
+</body></html>"""
+
+FOREIGN_VARIANT_HTML = """<html><head><title>دانلود سریال Other Show</title></head><body>
+<h1>Other Show 2024</h1>
+<div class="download-box">
+<h3>فصل اول</h3>
+<a href="https://cdn.example.net/pnot/Series/Other.Show/S01/Other.Show.S01E01.720p.mkv?v=999">قسمت 01</a>
+</div>
+</body></html>"""
+
+DIRECT_LINKS_SERIES_HTML = """<html><head><title>دانلود سریال Test Show</title></head><body>
+<h1>Test Show 2023</h1>
+<div class="download-box">
+<h3>فصل اول</h3>
+<a href="https://dl.example.com/files/Test.Show.S01E01.720p.mkv">قسمت 01</a>
+<a href="https://dl.example.com/files/Test.Show.S01E02.720p.mkv">قسمت 02</a>
+</div>
+</body></html>"""
+
+
+class SeriesPrintVariantTest(SeriesForeignLinksTest):
+    """رگرسیون نسخه‌ی جایگزین (چاپی/کامل) وقتی HTML اولیه لینکی ندارد."""
+
+    def test_print_variant_episode_links_are_imported(self):
+        def fake(_session, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "tmpl=component" in url:
+                return PRINT_VARIANT_HTML, url
+            if "other-show" in url:
+                return FOREIGN_VARIANT_HTML, url
+            return JS_GATED_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertGreaterEqual(summary["stats"]["variant_pages_tried"], 1)
+        self.assertEqual(summary["found"], 3)
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep1)},
+            {
+                "https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E01.1080p.Pahe.Farsi.Sub.mkv?v=111",
+                "https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E01.480p.Pahe.Farsi.Sub.mkv?v=333",
+            },
+        )
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep2)},
+            {"https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E02.1080p.Pahe.Farsi.Sub.mkv?v=222"},
+        )
+        from downloads.models import Download
+
+        self.assertFalse(Download.objects.filter(url__icontains="Other.Show").exists())
+
+    def test_foreign_print_variant_is_rejected(self):
+        # نسخه‌ی جایگزین به صفحه‌ی سریال دیگری ریدایرکت می‌شود؛ نه اسلاگ
+        # آدرسش مال این سریال است، نه تیتر و نام فایل‌هایش -> رد می‌شود
+        def fake(_session, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "tmpl=component" in url or "print=1" in url or "output=1" in url:
+                return FOREIGN_VARIANT_HTML, (
+                    "https://dl.example.com/show/other-show/?tmpl=component&print=1"
+                )
+            if "other-show" in url:
+                return FOREIGN_VARIANT_HTML, url
+            return JS_GATED_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertGreaterEqual(summary["stats"]["variant_pages_tried"], 1)
+        self.assertEqual(summary["found"], 0)
+        from downloads.models import Download
+
+        self.assertEqual(Download.objects.count(), 0)
+
+    def test_variant_not_tried_when_page_has_links(self):
+        fetched_urls = []
+
+        def fake(_session, url):
+            fetched_urls.append(url)
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            return DIRECT_LINKS_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(summary["found"], 2)
+        self.assertEqual(summary["stats"]["variant_pages_tried"], 0)
+        self.assertFalse(any("tmpl=component" in u for u in fetched_urls))
+
+
+# چیدمان واقعی باکس دانلود Film2Media (فصل/کیفیت/«مشاهده لینک ها» و بعد
+# برای هر قسمت یک انکر تصویری با href=# و انکر «قسمت NN» به فایل روی
+# CDN جدا)؛ اگر لینک‌ها در HTML باشند باید بی‌واسطه وصل شوند.
+REAL_LAYOUT_SERIES_HTML = """<html><head><title>دانلود سریال Test Show</title></head><body>
+<h1>Test Show 2023</h1>
+<div id="downloads">
+<h2>باکس دانلود</h2>
+<section>
+<h3>فصل اول <span>به اتمام رسیده</span></h3>
+<p>زیرنویس فارسی چسبیده بدون حذفیات</p>
+<p>کیفیت :BluRay 1080p</p>
+<p>انکودر : PAHE</p>
+<a href="#" class="toggle">مشاهده لینک ها</a>
+<div class="links">
+<a href="https://dl.example.com/show/test-show/#"><img src="https://cdn.example.net/KMPlayer.png" alt=""></a>
+<a href="https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E01.1080p.6CH.Pahe.Farsi.Sub.mkv?v=713655729318">قسمت 01</a>
+<a href="https://dl.example.com/show/test-show/#"><img src="https://cdn.example.net/KMPlayer.png" alt=""></a>
+<a href="https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E02.1080p.6CH.Pahe.Farsi.Sub.mkv?v=205226289249">قسمت 02</a>
+</div>
+<p>کپی تمام لینک ها</p>
+<p>کیفیت :BluRay 480p</p>
+<a href="#" class="toggle">مشاهده لینک ها</a>
+<a href="https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E01.480p.Pahe.Farsi.Sub.mkv?v=407520105401">قسمت 01</a>
+</section>
+</div>
+<aside><h3>سریال‌های مشابه</h3><a href="https://dl.example.com/show/other-show/">Other Show</a></aside>
+</body></html>"""
+
+
+class SeriesRealLayoutTest(SeriesForeignLinksTest):
+    """قفل رگرسیون: چیدمان واقعی باکس دانلود، وقتی لینک در HTML هست."""
+
+    def test_real_layout_links_import_without_variant(self):
+        def fake(_session, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "other-show" in url:
+                return FOREIGN_VARIANT_HTML, url
+            return REAL_LAYOUT_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(summary["found"], 3)
+        self.assertEqual(summary["stats"]["variant_pages_tried"], 0)
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep1)},
+            {
+                "https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E01.1080p.6CH.Pahe.Farsi.Sub.mkv?v=713655729318",
+                "https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E01.480p.Pahe.Farsi.Sub.mkv?v=407520105401",
+            },
+        )
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep2)},
+            {"https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E02.1080p.6CH.Pahe.Farsi.Sub.mkv?v=205226289249"},
+        )
