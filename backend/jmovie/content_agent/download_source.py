@@ -306,13 +306,54 @@ def _make_link(url, text, context, pre_context=""):
     }
 
 
+def _attr(tag_attrs, name):
+    """مقدار یک اتریبیوت از متن اتریبیوت‌های تگ (با یا بدون کوتیشن)."""
+    match = re.search(
+        rf"(?:^|\s){name}\s*=\s*[\"']([^\"']*)[\"']", tag_attrs or "", re.I
+    )
+    if match:
+        return match.group(1)
+    match = re.search(rf"(?:^|\s){name}\s*=\s*([^\s>]+)", tag_attrs or "", re.I)
+    return match.group(1) if match else ""
+
+
+def _same_site(host, netloc):
+    """همان هاست یا زیردامنه‌ی همان دامنه‌ی اصلی (dl./www. و برعکس)."""
+    if not netloc or netloc == host:
+        return True
+    root = ".".join((host or "").split(":")[0].split(".")[-2:])
+    return bool(root) and netloc.split(":")[0].endswith(f".{root}")
+
+
+_A_TAG_RE = re.compile(r"<a\b([^>]*)>(.*?)</a>", re.I | re.S)
+_IMG_TAG_RE = re.compile(r"<img\b[^>]*>", re.I)
+
+
 def _anchor_spans(html):
-    """[(href, text, start, end)] با موقعیت هر لینک در HTML."""
-    pattern = re.compile(r"<a\s[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", re.I | re.S)
-    return [
-        (m.group(1).strip(), _strip_tags(m.group(2)), m.start(), m.end())
-        for m in pattern.finditer(html or "")
-    ]
+    """[(href, text, start, end)] با موقعیت هر لینک در HTML.
+
+    متن لینک فقط متن داخلش نیست: در گریدهای تصویری قسمت‌ها، اسم قسمت
+    روی alt تصویر یا title خود لینک است و متن خالی است؛ آن‌ها هم خوانده
+    می‌شوند. اگر href خالی/جاوااسکریپتی بود، data-href و مانندش (دکمه‌های
+    دانلود بعضی قالب‌ها) جایگزین می‌شود.
+    """
+    spans = []
+    for match in _A_TAG_RE.finditer(html or ""):
+        attrs, inner = match.group(1), match.group(2)
+        href = _attr(attrs, "href")
+        if not href or href.startswith(("#", "javascript:")):
+            href = (
+                _attr(attrs, "data-href")
+                or _attr(attrs, "data-url")
+                or _attr(attrs, "data-link")
+                or href
+            )
+        parts = [_strip_tags(inner), _strip_tags(_attr(attrs, "title"))]
+        for img in _IMG_TAG_RE.finditer(inner):
+            parts.append(_strip_tags(_attr(img.group(0), "alt") or _attr(img.group(0), "title")))
+        text = " ".join(part for part in parts if part)
+        spans.append((href.strip(), text, match.start(), match.end()))
+    return spans
 
 
 def extract_download_links(html, page_url):
@@ -514,7 +555,7 @@ def _download_page_candidates(html, page_url, limit=MAX_CANDIDATE_PAGES):
             continue
         absolute = urljoin(page_url, href)
         parsed = urlparse(absolute)
-        if parsed.netloc and parsed.netloc != host:
+        if parsed.netloc and not _same_site(host, parsed.netloc):
             continue
         if parsed.path.lower().endswith(MEDIA_EXTENSIONS):
             continue
@@ -524,6 +565,29 @@ def _download_page_candidates(html, page_url, limit=MAX_CANDIDATE_PAGES):
             if absolute not in out:
                 out.append(absolute)
         if len(out) >= limit:
+            break
+    return out
+
+
+_IFRAME_RE = re.compile(r"<iframe\b[^>]*\bsrc\s*=\s*[\"']([^\"']+)[\"']", re.I)
+
+
+def _iframe_candidates(html, page_url):
+    """آدرس‌های iframe هم‌دامنه؛ بعضی قالب‌ها فهرست قسمت‌ها/دانلود را
+    داخل iframe از همان سایت بارگذاری می‌کنند و در HTML اصلی هیچ لینکی
+    نیست."""
+    host = urlparse(page_url).netloc
+    out = []
+    for match in _IFRAME_RE.finditer(html or ""):
+        absolute = urljoin(page_url, match.group(1).strip())
+        parsed = urlparse(absolute)
+        if parsed.netloc and not _same_site(host, parsed.netloc):
+            continue
+        if parsed.path.lower().endswith(MEDIA_EXTENSIONS):
+            continue
+        if absolute not in out:
+            out.append(absolute)
+        if len(out) >= 3:
             break
     return out
 
@@ -553,6 +617,13 @@ def _episode_page_candidates(html, page_url):
     seen = set()
     spans = _anchor_spans(html)
     flags = _chrome_flags(html, spans, use_hints=True)
+    if spans and all(flags):
+        # همه‌ی لینک‌های صفحه «کناری» تشخیص داده شده‌اند؛ یعنی یا قالب
+        # کل محتوا را داخل aside/nav گذاشته یا یک تگ کناری بسته نشده و
+        # بقیه‌ی صفحه را بلعیده است. کاندیداها بعداً تک‌تک راستی‌آزمایی
+        # می‌شوند (اسلاگ/تیتر/نام فایل)، پس این‌جا از خیر حذفشان می‌گذریم
+        # تا صفحه‌ی درست سریال به‌خاطر قالب سایت از دست نرود.
+        flags = [False] * len(spans)
     for i, ((href, text, _start, end), in_chrome) in enumerate(zip(spans, flags)):
         if in_chrome:
             continue  # ستون کناری/ناوبری: قسمت‌های سریال‌های دیگر است
@@ -560,7 +631,7 @@ def _episode_page_candidates(html, page_url):
             continue
         absolute = urljoin(page_url, href)
         parsed = urlparse(absolute)
-        if parsed.netloc and parsed.netloc != host:
+        if parsed.netloc and not _same_site(host, parsed.netloc):
             continue
         if parsed.path.lower().endswith(MEDIA_EXTENSIONS):
             continue
@@ -945,6 +1016,36 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                 return found_links
 
             links.extend(follow_episode_pages(html, final_url, 0))
+            # بعضی قالب‌ها فهرست قسمت‌ها را داخل iframe می‌گذارند؛ در آن
+            # صورت روی خود صفحه هیچ لینک/کاندیدایی نیست و باید داخل
+            # iframe را هم (با همان راستی‌آزمایی تعلق) خواند.
+            for frame_url in _iframe_candidates(html, final_url):
+                if frame_url in fetched:
+                    continue
+                fetched.add(frame_url)
+                try:
+                    frame_html, frame_final = fetch_html(session, frame_url)
+                except Exception:
+                    continue
+                frame_links = extract_download_links(frame_html, frame_final)
+                if not (
+                    page_belongs_to_series(frame_html, frame_final)
+                    or page_links_belong(frame_links)
+                ):
+                    continue
+                # مثل صفحه‌ی فصل: «لینک»هایی که خودشان صفحه‌ی قسمت‌اند
+                # دانلود نیستند و باید دنبال شوند.
+                inner_urls = {
+                    c[0] for c in _episode_page_candidates(frame_html, frame_final)
+                }
+                own_links = [
+                    link for link in frame_links if link["url"] not in inner_urls
+                ]
+                if len(own_links) != len(frame_links) or not own_links:
+                    frame_links = own_links + follow_episode_pages(
+                        frame_html, frame_final, 1
+                    )
+                links.extend(frame_links)
         if not links or is_series:
             # صفحه‌ی اثر گاهی فقط دکمه‌ی «دانلود» دارد و لینک‌ها صفحه‌ی جدا
             # هستند؛ برای سریال این صفحه (فهرست همه‌ی قسمت‌ها) حتی وقتی روی
