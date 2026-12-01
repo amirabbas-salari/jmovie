@@ -595,6 +595,19 @@ def _iframe_candidates(html, page_url):
     return out
 
 
+# واریانت‌های «نسخه‌ی کامل/چاپی» همان صفحه: قالب‌هایی که باکس دانلود را
+# پشت دکمه‌ی بازشونده و جاوااسکریپت می‌گذارند (مثل قالب اختصاصی
+# Film2Media با دکمه‌ی «مشاهده لینک‌ها») معمولاً برای چاپِ کامل صفحه،
+# نسخه‌ای بدون نیاز به جاوااسکریپت دارند که کل لینک‌ها را در HTML دارد.
+PAGE_VARIANTS = ("tmpl=component&print=1", "print=1", "output=1")
+
+
+def _page_variant_urls(url):
+    """آدرس‌های نسخه‌ی جایگزین همان صفحه برای وقتی HTML اولیه لینکی ندارد."""
+    sep = "&" if urlparse(url).query else "?"
+    return [f"{url}{sep}{variant}" for variant in PAGE_VARIANTS]
+
+
 def _episode_page_candidates(html, page_url):
     """[(url, season, episode)] صفحه‌های جدا‌ی هر قسمت برای دنبال‌کردن.
 
@@ -904,6 +917,7 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
         "links_extracted": 0,
         "imported_episodes": 0,
         "content_links_followed": 0,
+        "variant_pages_tried": 0,
     }
 
     def episode_candidate_priority(candidate):
@@ -1192,6 +1206,34 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                 links.extend(dl_links)
                 if links and not is_series:
                     break
+        if not links:
+            # نجاتِ نسخه‌ی کامل/چاپی همان صفحه: قالب‌هایی که باکس دانلود
+            # را پشت دکمه‌ی «مشاهده لینک‌ها» و جاوااسکریپت می‌گذارند، در
+            # HTML اولیه هیچ لینک خوانایی ندارند؛ اما نسخه‌ی چاپی/بدون
+            # واسطِ همان صفحه (که برای چاپ کامل محتوا ساخته شده) کل
+            # باکس را یکجا در HTML دارد. نسخه‌ی جایگزین با همان
+            # راستی‌آزماییِ تعلقِ بقیه‌ی صفحه‌ها سنجیده می‌شود؛ صفحه‌ی
+            # خارجی از این راه هم قبول نمی‌شود.
+            for variant_url in _page_variant_urls(final_url):
+                if variant_url in fetched:
+                    continue
+                fetched.add(variant_url)
+                stats["variant_pages_tried"] += 1
+                try:
+                    v_html, v_final = fetch_html(session, variant_url)
+                except Exception:
+                    continue
+                v_links = extract_download_links(v_html, v_final)
+                if not (
+                    page_belongs_to_series(v_html, v_final)
+                    or page_links_belong(v_links)
+                ):
+                    continue
+                if is_series:
+                    v_links = v_links + follow_episode_pages(v_html, v_final, 0)
+                links.extend(v_links)
+                if links:
+                    break
         all_links.extend(links)
     # حذف تکراری بین صفحه‌ها؛ آدرس صفحه‌هایی که دنبال شدند (صفحه‌ی قسمت یا
     # دانلود) خودش «لینک دانلود» نیست، هرچند روی هاست dl.* استخراج شده باشد.
@@ -1236,13 +1278,16 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                 result["reason"] = "صفحه‌ی پیداشده در سایت دوم مال این سریال تشخیص داده نشد و لینک قسمتی هم روی آن نبود."
             else:
                 result["reason"] = "صفحه‌ی سریال در سایت دوم پیدا و تأیید شد، اما روی آن هیچ لینک دانلود یا صفحه‌ی قسمتی خوانده نشد؛ احتمالاً فهرست قسمت‌ها با جاوااسکریپت بارگذاری می‌شود یا ساختار صفحه با الگوهای فعلی نمی‌خواند."
-            result["reason"] += (
+            diag = (
                 f" (تشخیص: صفحه‌ی سریال قبول‌شده {stats['series_pages_accepted']}، "
                 f"کاندیدای قسمت {stats['episode_candidates']}، صفحه‌ی قسمت قبول‌شده "
                 f"{stats['episode_pages_accepted']}، ردشده {stats['episode_pages_rejected']}، "
                 f"لینک استخراج‌شده {stats['links_extracted']}، قسمت ثبت‌شده {stats['imported_episodes']}، "
-                f"لینک محتوایی دنبال‌شده {stats['content_links_followed']})"
+                f"لینک محتوایی دنبال‌شده {stats['content_links_followed']}"
             )
+            if stats.get("variant_pages_tried"):
+                diag += f"، نسخه‌ی جایگزین امتحان‌شده {stats['variant_pages_tried']}"
+            result["reason"] += diag + ")"
         else:
             result["reason"] = "صفحه‌ی اثر در سایت دوم پیدا شد، اما لینک دانلودی از آن خوانده نشد."
     return result
