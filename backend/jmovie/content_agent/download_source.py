@@ -933,7 +933,11 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
         # آثار)، لینک‌های مستقیمش به این سریال نمی‌چسبند؛ صفحه‌های قسمت
         # از رویش همچنان دنبال می‌شوند ولی تک‌تک راستی‌آزمایی خواهند شد.
         page_links = extract_download_links(html, final_url)
-        if page_belongs_to_series(html, final_url) or page_links_belong(page_links):
+        page_verified = (
+            page_belongs_to_series(html, final_url)
+            or page_links_belong(page_links)
+        )
+        if page_verified:
             links = page_links
             stats["series_pages_accepted"] += 1
         else:
@@ -1019,13 +1023,16 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                         found_links.append(link)
                 return found_links
 
-            def follow_content_links(from_html, from_url):
+            def follow_content_links(from_html, from_url, referrer_verified=False):
                 """خزش محدود نجات: صفحه‌ی سریال تأیید شده ولی هیچ
                 کاندیدا/لینک شناخته‌شده‌ای روی آن نیست (قسمت‌ها با عنوان
                 داستانی یا آی‌دی عددی لینک شده‌اند و از بیرون قابل حدس
                 نیستند). همه‌ی لینک‌های محتوایی صفحه — جز ناوبری/کناری —
                 تا سقفی دنبال و تک‌تک با اسلاگ/تیتر/نام فایل راستی‌آزمایی
-                می‌شوند؛ صفحه‌ی خارجی رد می‌شود."""
+                می‌شوند؛ صفحه‌ی خارجی رد می‌شود. اگر خود صفحه‌ی مبدأ
+                تأیید شده باشد، «لینک برگشت به همین صفحه» از صفحه‌ی مقصد
+                (مسیرک/دکمه‌ی بازگشت به سریال) هم نشانه‌ی تعلق است؛
+                صفحه‌ی سریال خارجی به سریال خودش برمی‌گردد، نه این‌جا."""
                 host = urlparse(from_url).netloc
                 spans = _anchor_spans(from_html)
                 flags = _chrome_flags(from_html, spans, use_hints=True)
@@ -1074,10 +1081,23 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                     except Exception:
                         continue
                     c_links = extract_download_links(c_html, c_final)
-                    if not (
+                    belongs = (
                         page_belongs_to_series(c_html, c_final)
                         or page_links_belong(c_links)
-                    ):
+                    )
+                    if not belongs and referrer_verified:
+                        # ارجاع برگشتی به خود صفحه‌ی سریال (مسیرک یا دکمه‌ی
+                        # «دانلود سریال»)؛ صفحه‌ی خارجی به سریال خودش
+                        # برمی‌گردد و این‌جا قبول نمی‌شود.
+                        ref_path = urlparse(from_url).path.rstrip("/")
+                        if ref_path:
+                            belongs = any(
+                                href
+                                and urlparse(urljoin(c_final, href)).path.rstrip("/")
+                                == ref_path
+                                for href, _text, _tail in _anchors(c_html)
+                            )
+                    if not belongs:
                         stats["episode_pages_rejected"] += 1
                         continue
                     stats["episode_pages_accepted"] += 1
@@ -1144,7 +1164,11 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                 # لینکِ قسمت‌داری نداشت (لینک‌های بی‌قسمت روی هاست dl.*
                 # ممکن است خودِ پست‌های قسمت باشند)؛ لینک‌های محتوایی‌اش
                 # با راستی‌آزمایی تک‌تک دنبال می‌شوند.
-                links.extend(follow_content_links(html, final_url))
+                links.extend(
+                    follow_content_links(
+                        html, final_url, referrer_verified=page_verified
+                    )
+                )
         if not links or is_series:
             # صفحه‌ی اثر گاهی فقط دکمه‌ی «دانلود» دارد و لینک‌ها صفحه‌ی جدا
             # هستند؛ برای سریال این صفحه (فهرست همه‌ی قسمت‌ها) حتی وقتی روی
