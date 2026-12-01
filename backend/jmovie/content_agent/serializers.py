@@ -23,6 +23,7 @@ class AgentSettingsSerializer(serializers.ModelSerializer):
             "translate_with_ai",
             "discovery_source_url",
             "download_source_url",
+            "download_source_proxy",
             "fetch_downloads",
             "release_date_from",
             "release_date_to",

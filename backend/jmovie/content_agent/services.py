@@ -461,6 +461,7 @@ class ContentAgent:
             original_title=media.original_title or "",
             title=media.title or "",
             year=media.year,
+            proxy=(getattr(self.config, "download_source_proxy", "") or "").strip(),
         )
 
     # ---------------- وارد کردن یک اثر ----------------
