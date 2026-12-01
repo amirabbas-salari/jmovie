@@ -1741,3 +1741,111 @@ class SeriesPageLayoutsTest(SeriesForeignLinksTest):
             {d.url for d in self._downloads_of(self.ep2)},
             {"https://dl.example.com/files/opaque-211.mkv"},
         )
+
+
+# ---------------------------------------------------------------------------
+# چیدمان‌هایی که روی صفحه‌ی سریال «هیچ انکر قابل‌استفاده‌ای» دیده نمی‌شد:
+# گرید تصویری قسمت‌ها (alt/title)، محتوای کامل داخل aside، و iframe
+# ---------------------------------------------------------------------------
+GRID_SERIES_HTML = """<html><head><title>Test Show</title></head><body>
+<h1>Test Show</h1>
+<div class="episodes">
+<a href="https://dl.example.com/ep/991/"><img src="p1.jpg" alt="دانلود سریال Test Show قسمت ۱"></a>
+<a href="https://dl.example.com/ep/992/" title="دانلود قسمت ۲"><img src="p2.jpg"></a>
+</div>
+</body></html>"""
+
+ASIDE_SERIES_HTML = """<html><head><title>Test Show</title></head><body>
+<aside class="dl-box">
+<h1>Test Show</h1>
+<a href="https://dl.example.com/episode/test-show-ep1/">دانلود قسمت ۱</a>
+<a href="https://dl.example.com/episode/test-show-ep2/">دانلود قسمت ۲</a>
+</aside>
+</body></html>"""
+
+IFRAME_SERIES_HTML = """<html><head><title>Test Show</title></head><body>
+<h1>Test Show</h1>
+<iframe src="https://dl.example.com/embed/test-show/"></iframe>
+</body></html>"""
+
+EMBED_PAGE_HTML = """<html><body>
+<a href="https://dl.example.com/ep/test-show-ep1/">دانلود قسمت ۱</a>
+<a href="https://dl.example.com/ep/test-show-ep2/">دانلود قسمت ۲</a>
+</body></html>"""
+
+
+class SeriesInvisibleEpisodesTest(SeriesForeignLinksTest):
+    """رگرسیون: صفحه‌ی سریال تأیید می‌شد ولی کاندیدا/لینک صفر بود."""
+
+    def test_image_grid_episodes_via_alt_and_title(self):
+        def fake(_session, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "/ep/991/" in url:
+                return TABLE_EP1_HTML, url
+            if "/ep/992/" in url:
+                return TABLE_EP2_HTML, url
+            return GRID_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(summary["found"], 2)
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep1)},
+            {"https://dl.example.com/files/Test.Show.S01E01.720p.mkv"},
+        )
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep2)},
+            {"https://dl.example.com/files/Test.Show.S01E02.720p.mkv"},
+        )
+
+    def test_all_content_inside_aside_still_followed(self):
+        def fake(_session, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "test-show-ep1" in url:
+                return EP1_PAGE_HTML, url
+            if "test-show-ep2" in url:
+                return EP2_PAGE_HTML, url
+            return ASIDE_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(summary["found"], 3)
+
+    def test_episode_list_inside_iframe(self):
+        def fake(_session, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "test-show-ep1" in url:
+                return EP1_PAGE_HTML, url
+            if "test-show-ep2" in url:
+                return EP2_PAGE_HTML, url
+            if "/embed/" in url:
+                return EMBED_PAGE_HTML, url
+            return IFRAME_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(summary["found"], 3)
+
+    def test_episode_pages_on_www_subdomain(self):
+        series_html = """<html><head><title>Test Show</title></head><body>
+<h1>Test Show</h1>
+<a href="https://www.example.com/ep/991/">دانلود قسمت ۱</a>
+</body></html>"""
+
+        def fake(_session, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "/ep/991/" in url:
+                return TABLE_EP1_HTML, url
+            return series_html, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(summary["found"], 1)
+        self.assertEqual(
+            {d.url for d in self._downloads_of(self.ep1)},
+            {"https://dl.example.com/files/Test.Show.S01E01.720p.mkv"},
+        )
