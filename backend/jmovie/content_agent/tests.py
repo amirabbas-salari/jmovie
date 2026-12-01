@@ -2093,3 +2093,63 @@ class SeriesRealLayoutTest(SeriesForeignLinksTest):
             {d.url for d in self._downloads_of(self.ep2)},
             {"https://cdn.example.net/pnot/Series/Test.Show/S01/Test.Show.S01E02.1080p.6CH.Pahe.Farsi.Sub.mkv?v=205226289249"},
         )
+
+
+class DownloadSourceProxyTest(SeriesForeignLinksTest):
+    """پروکسی منبع دانلود + تشخیص «باکس دانلود هست ولی لینکش به IP ما نمی‌رسد»."""
+
+    def test_session_applies_proxy(self):
+        from content_agent.download_source import _session
+
+        self.assertEqual(_session().proxies, {})
+        self.assertEqual(
+            _session("127.0.0.1:8080").proxies,
+            {"http": "http://127.0.0.1:8080", "https": "http://127.0.0.1:8080"},
+        )
+        self.assertEqual(
+            _session("socks5://127.0.0.1:1080").proxies["https"],
+            "socks5://127.0.0.1:1080",
+        )
+
+    def test_proxy_from_settings_reaches_session(self):
+        from content_agent import download_source
+
+        settings_obj = AgentSettings.load()
+        settings_obj.download_source_proxy = "http://127.0.0.1:8080"
+        settings_obj.save()
+        seen = {}
+        real_session = download_source._session
+
+        def spy(proxy=""):
+            seen["proxy"] = proxy
+            return real_session(proxy)
+
+        def fake(_session_, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "tmpl=component" in url:
+                return PRINT_VARIANT_HTML, url
+            if "other-show" in url:
+                return FOREIGN_VARIANT_HTML, url
+            return JS_GATED_SERIES_HTML, url
+
+        with patch.object(download_source, "_session", side_effect=spy), \
+                patch.object(download_source, "fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(seen.get("proxy"), "http://127.0.0.1:8080")
+        self.assertEqual(summary["found"], 3)
+
+    def test_download_box_without_links_points_to_ip_proxy(self):
+        def fake(_session_, url):
+            if "s=" in url or "/search" in url:
+                return EP_SEARCH_HTML, url
+            if "other-show" in url:
+                return FOREIGN_VARIANT_HTML, url
+            return JS_GATED_SERIES_HTML, url
+
+        with patch("content_agent.download_source.fetch_html", side_effect=fake):
+            summary = ContentAgent().fetch_downloads_for(self.show, "series")
+        self.assertEqual(summary["found"], 0)
+        self.assertEqual(summary["stats"]["download_box_seen"], 1)
+        self.assertIn("پروکسی", summary["reason"])
+        self.assertIn("IP ایران", summary["reason"])

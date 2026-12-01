@@ -63,14 +63,25 @@ URL_RE = re.compile(r"https?://[^\s\"'<>)\]]+")
 STOP_TOKENS = {"the", "a", "an", "and", "of", "in", "دانلود", "فیلم", "سریال"}
 
 
-def _session():
+def _session(proxy=""):
     session = requests.Session()
     session.headers.update(BROWSER_HEADERS)
+    proxy = (proxy or "").strip()
+    if proxy:
+        # پروکسی فقط برای سایت دوم است (تنظیمات ایجنت)؛ مثل وقتی بک‌اند
+        # روی هاست خارجی است و سایت لینک‌ها را فقط به IP ایران می‌دهد.
+        if "://" not in proxy:
+            proxy = f"http://{proxy}"
+        session.proxies.update({"http": proxy, "https": proxy})
     return session
 
 
 def fetch_html(session, url):
-    response = session.get(url, timeout=TIMEOUT)
+    # Referer هم‌مبدأ: بعضی سایت‌ها/فایروال‌ها صفحه‌ی بدون Referer را
+    # ناقص می‌دهند؛ مرورگر واقعی هنگام گشتن در خود سایت همین را می‌فرستد.
+    parsed = urlparse(url)
+    headers = {"Referer": f"{parsed.scheme}://{parsed.netloc}/"}
+    response = session.get(url, timeout=TIMEOUT, headers=headers)
     response.raise_for_status()
     if not response.encoding or response.encoding.lower() == "iso-8859-1":
         response.encoding = response.apparent_encoding or "utf-8"
@@ -852,9 +863,24 @@ def attach_downloads(media, media_type, links):
     return created
 
 
-def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title="", title="", year=None):
+# نشانه‌های باکس دانلود در HTML: اگر باکس در صفحه هست ولی هیچ نشانی
+# فایلی به ما نرسیده، یعنی سایت لینک‌ها را از این سرور دریغ کرده است
+# (معمولاً محدودیت IP: لینک فقط به IP ایران داده می‌شود) — این را در
+# پیام تشخیص از «لینکی در صفحه نیست» جدا می‌کنیم تا راه‌حل معلوم باشد.
+DOWNLOAD_BOX_MARKERS = (
+    "مشاهده لینک", "باکس دانلود", "download-season", "download-box",
+    "download-list", "private-domain",
+)
+
+
+def _has_download_box(html):
+    low = (html or "").lower()
+    return any(marker.lower() in low for marker in DOWNLOAD_BOX_MARKERS)
+
+
+def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title="", title="", year=None, proxy=""):
     """جریان کامل: پیدا کردن صفحه → استخراج لینک → وصل‌کردن. خلاصه برمی‌گرداند."""
-    session = _session()
+    session = _session(proxy)
     is_series = media_type in ("series", "tv")
     pages = find_title_pages(
         session, base_url,
@@ -918,6 +944,7 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
         "imported_episodes": 0,
         "content_links_followed": 0,
         "variant_pages_tried": 0,
+        "download_box_seen": 0,
     }
 
     def episode_candidate_priority(candidate):
@@ -943,6 +970,8 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
             logger.warning("download source page failed: %s", page_url, exc_info=True)
             continue
         fetched.add(final_url)
+        if _has_download_box(html):
+            stats["download_box_seen"] = 1
         # اگر صفحه‌ی پیداشده اصلاً مال این سریال نیست (مثلاً صفحه‌ی فهرست
         # آثار)، لینک‌های مستقیمش به این سریال نمی‌چسبند؛ صفحه‌های قسمت
         # از رویش همچنان دنبال می‌شوند ولی تک‌تک راستی‌آزمایی خواهند شد.
@@ -1276,6 +1305,22 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
                 )
             elif not stats["series_pages_accepted"]:
                 result["reason"] = "صفحه‌ی پیداشده در سایت دوم مال این سریال تشخیص داده نشد و لینک قسمتی هم روی آن نبود."
+            elif stats.get("download_box_seen"):
+                # باکس دانلود در HTML هست ولی هیچ نشانی فایلی نرسیده:
+                # سایت لینک‌ها را از IP این سرور دریغ کرده است (الگوی
+                # رایج: نمایش لینک فقط به IP ایران). راه‌حل دست کاربر
+                # است، نه حدس ساختار تازه.
+                result["reason"] = (
+                    "صفحه‌ی سریال پیدا و تأیید شد و باکس دانلود هم در صفحه دیده می‌شود، "
+                    "اما هیچ نشانیِ فایل دانلودی به سرور ما نرسید؛ این سایت‌ها لینک دانلود را "
+                    "فقط به IP ایران نشان می‌دهند. اگر بک‌اند روی هاست خارجی است، در تنظیمات "
+                    "ایجنت برای منبع دانلود یک پروکسی ایران وارد کنید یا بک‌اند را روی هاست ایران اجرا کنید."
+                )
+                if proxy:
+                    result["reason"] += (
+                        " (پروکسی تنظیم‌شده هم امتحان شد و باز لینکی نیامد؛ "
+                        "از سالم‌بودن و ایرانی‌بودن IP پروکسی مطمئن شوید.)"
+                    )
             else:
                 result["reason"] = "صفحه‌ی سریال در سایت دوم پیدا و تأیید شد، اما روی آن هیچ لینک دانلود یا صفحه‌ی قسمتی خوانده نشد؛ احتمالاً فهرست قسمت‌ها با جاوااسکریپت بارگذاری می‌شود یا ساختار صفحه با الگوهای فعلی نمی‌خواند."
             diag = (
@@ -1287,6 +1332,8 @@ def scrape_downloads(base_url, media, media_type, *, imdb_id="", original_title=
             )
             if stats.get("variant_pages_tried"):
                 diag += f"، نسخه‌ی جایگزین امتحان‌شده {stats['variant_pages_tried']}"
+            if stats.get("download_box_seen"):
+                diag += "، باکس دانلود دیده شد ولی لینکش نرسید"
             result["reason"] += diag + ")"
         else:
             result["reason"] = "صفحه‌ی اثر در سایت دوم پیدا شد، اما لینک دانلودی از آن خوانده نشد."

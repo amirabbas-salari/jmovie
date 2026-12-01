@@ -460,6 +460,20 @@ export default function Agent() {
                   تنها چیزی که از TMDB نمی‌آید لینک دانلود است: ایجنت صفحه‌ی هر اثر را در این سایت (با جستجوی IMDb و عنوان) پیدا می‌کند و لینک‌ها را با کیفیت/حجم/زیرنویس به فیلم یا قسمت درست سریال وصل می‌کند. اگر خالی بماند، لینکی گرفته نمی‌شود.
                 </span>
               </label>
+              <label className="mt-4 block text-xs text-zinc-400">
+                پروکسی برای سایت دوم (اختیاری)
+                <input
+                  type="text"
+                  dir="ltr"
+                  placeholder="http://127.0.0.1:8080"
+                  value={settings.download_source_proxy || ""}
+                  onChange={(e) => setSettings({ ...settings, download_source_proxy: e.target.value })}
+                  className="mt-1.5 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-left text-sm text-zinc-100"
+                />
+                <span className="mt-1 block leading-5 text-zinc-500">
+                  بعضی سایت‌های دانلود لینک‌ها را فقط به IP ایران نشان می‌دهند. اگر بک‌اند روی هاست خارجی است، یک پروکسی یا سرور ایران این‌جا وارد کنید تا گرفتن لینک از سایت دوم از آن رد شود (مثلاً http://user:pass@host:port). خالی یعنی اتصال مستقیم.
+                </span>
+              </label>
               <label className="mt-3 flex items-center gap-2 text-xs text-zinc-300">
                 <input
                   type="checkbox"
