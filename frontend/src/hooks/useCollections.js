@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import api from "../services/api";
+import { getCollection, listCollections } from "../services/catalogService";
 
 const PAGE_SIZE = 12;
-
-// کالکشنی که همیشه بالای صفحه نمایش داده می‌شود
-// const FEATURED_COLLECTION_SLUG = "ice-age-collection";
 const FEATURED_COLLECTION_SLUG = "the-matrix-collection";
 
 function mapCollection(raw) {
@@ -51,98 +48,65 @@ export default function useCollections({ withFeatured = true } = {}) {
     setPageState(1);
   }, []);
 
-  /* ==========================
-      Featured Collection
-  ========================== */
-
-  const fetchFeaturedCollection = useCallback(async () => {
-    try {
-      const { data } = await api.get(
-        `/collections/${FEATURED_COLLECTION_SLUG}/`
-      );
-
-      setFeaturedCollection(mapCollection(data));
-    } catch (err) {
-      console.error("Featured collection error:", err);
-      setFeaturedCollection(null);
-    }
-  }, []);
-
-  /* ==========================
-      Collections List
-  ========================== */
-
   const fetchCollections = useCallback(
     async (signal) => {
       setLoading(true);
       setError(null);
 
       try {
-        const { data } = await api.get("/collections/", {
-          signal,
-          params: {
+        const data = await listCollections(
+          {
             page,
             search: search || undefined,
-            ordering:
-              sort !== "default"
-                ? sort
-                : "-items_count",
+            ordering: sort !== "default" ? sort : "-items_count",
           },
-        });
+          { signal }
+        );
 
-        const rawList = Array.isArray(data)
-          ? data
-          : data?.results || [];
-
+        const rawList = Array.isArray(data) ? data : data?.results || [];
         const list = rawList.map(mapCollection);
-
         const count = data.count ?? list.length;
 
         setCollections(list);
-
         setPagination({
           count,
-          totalPages: Math.max(
-            1,
-            Math.ceil(count / PAGE_SIZE)
-          ),
+          totalPages: Math.max(1, Math.ceil(count / PAGE_SIZE)),
           hasNext: Boolean(data.next),
           hasPrevious: Boolean(data.previous),
         });
       } catch (err) {
-        if (
-          err.name === "CanceledError" ||
-          err.code === "ERR_CANCELED"
-        ) {
+        if (err.name === "CanceledError" || err.code === "ERR_CANCELED") {
           return;
         }
-
         setError("خطا در دریافت کالکشن‌ها");
       } finally {
-        setLoading(false);
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
       }
     },
     [page, search, sort]
   );
 
-  /* ==========================
-      Load Featured Once
-  ========================== */
-
   useEffect(() => {
-    // ردیف کالکشنِ صفحه‌ی اصلی featured نمی‌خواهد؛ آن درخواست سنگینِ جدا حذف شود
-    if (withFeatured) fetchFeaturedCollection();
-  }, [fetchFeaturedCollection, withFeatured]);
-
-  /* ==========================
-      Load Collections
-  ========================== */
+    if (!withFeatured) return undefined;
+    let alive = true;
+    getCollection(FEATURED_COLLECTION_SLUG)
+      .then((data) => {
+        if (alive) setFeaturedCollection(mapCollection(data));
+      })
+      .catch((err) => {
+        console.error("Featured collection error:", err);
+        if (alive) setFeaturedCollection(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [withFeatured]);
 
   useEffect(() => {
     const controller = new AbortController();
-
     clearTimeout(timer.current);
-
     const delay = search ? 300 : 0;
 
     timer.current = setTimeout(() => {
@@ -158,19 +122,14 @@ export default function useCollections({ withFeatured = true } = {}) {
   return {
     collections,
     featuredCollection,
-
     loading,
     error,
-
     search,
     setSearch,
-
     sort,
     setSort,
-
     page,
     setPage: setPageState,
-
     pagination,
   };
 }

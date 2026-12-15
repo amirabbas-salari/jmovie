@@ -55,9 +55,7 @@ function peopleOf(media) {
   const directorName = media.director?.name;
   return {
     ...(actor.length ? { actor } : {}),
-    ...(directorName
-      ? { director: { "@type": "Person", name: directorName } }
-      : {}),
+    ...(directorName ? { director: { "@type": "Person", name: directorName } } : {}),
   };
 }
 
@@ -71,9 +69,7 @@ function baseMedia(media, path) {
       .map((u) => absoluteUrl(u)),
     url: absoluteUrl(path),
     datePublished: media.year ? String(media.year) : undefined,
-    genre: (media.genres || [])
-      .map((g) => (typeof g === "object" ? g.name : g))
-      .filter(Boolean),
+    genre: (media.genres || []).map((g) => (typeof g === "object" ? g.name : g)).filter(Boolean),
     inLanguage: "fa-IR",
     aggregateRating: ratingOf(media),
     ...peopleOf(media),
@@ -85,7 +81,8 @@ function isoDuration(minutes) {
   if (!min || min <= 0) return undefined;
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return `PT${h ? `${h}H` : ""}${m ? `${m}M` : ""}` || undefined;
+  if (!h && !m) return undefined;
+  return `PT${h ? `${h}H` : ""}${m ? `${m}M` : ""}`;
 }
 
 export function movieJsonLd(media) {

@@ -1,13 +1,5 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-
-const CursorContext = createContext(null);
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CursorContext } from "./contexts";
 
 export function CursorProvider({ children }) {
   const mouse = useRef({
@@ -25,7 +17,6 @@ export function CursorProvider({ children }) {
   const [click, setClick] = useState(false);
 
   useEffect(() => {
-    // موبایل → Cursor سفارشی غیرفعال
     if (window.matchMedia("(pointer: coarse)").matches) return;
 
     const move = (e) => {
@@ -50,34 +41,21 @@ export function CursorProvider({ children }) {
     };
 
     const enter = () => setVisible(true);
-
     const leave = () => setVisible(false);
-
     const down = () => setClick(true);
-
     const up = () => setClick(false);
 
-    window.addEventListener("mousemove", move, {
-      passive: true,
-    });
-
+    window.addEventListener("mousemove", move, { passive: true });
     window.addEventListener("mouseenter", enter);
-
     window.addEventListener("mouseleave", leave);
-
     window.addEventListener("mousedown", down);
-
     window.addEventListener("mouseup", up);
 
     return () => {
       window.removeEventListener("mousemove", move);
-
       window.removeEventListener("mouseenter", enter);
-
       window.removeEventListener("mouseleave", leave);
-
       window.removeEventListener("mousedown", down);
-
       window.removeEventListener("mouseup", up);
     };
   }, [visible]);
@@ -86,12 +64,8 @@ export function CursorProvider({ children }) {
     let raf;
 
     const animate = () => {
-      cursor.current.x +=
-        (mouse.current.x - cursor.current.x) * 0.18;
-
-      cursor.current.y +=
-        (mouse.current.y - cursor.current.y) * 0.18;
-
+      cursor.current.x += (mouse.current.x - cursor.current.x) * 0.18;
+      cursor.current.y += (mouse.current.y - cursor.current.y) * 0.18;
       raf = requestAnimationFrame(animate);
     };
 
@@ -111,21 +85,5 @@ export function CursorProvider({ children }) {
     [visible, hover, click]
   );
 
-  return (
-    <CursorContext.Provider value={value}>
-      {children}
-    </CursorContext.Provider>
-  );
-}
-
-export function useCursor() {
-  const context = useContext(CursorContext);
-
-  if (!context) {
-    throw new Error(
-      "useCursor must be used inside CursorProvider."
-    );
-  }
-
-  return context;
+  return <CursorContext.Provider value={value}>{children}</CursorContext.Provider>;
 }

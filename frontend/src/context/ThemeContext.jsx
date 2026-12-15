@@ -1,35 +1,20 @@
-import { createContext, useContext, useEffect, useState } from "react"
-
-const ThemeContext = createContext()
+import { useEffect, useState } from "react";
+import { ThemeContext } from "./contexts";
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState("dark")
+  const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "dark");
 
-  // لود اولیه
   useEffect(() => {
-    const saved = localStorage.getItem("theme")
-    if (saved) setTheme(saved)
-  }, [])
-
-  // اعمال به html
-  useEffect(() => {
-    const root = document.documentElement
+    const root = document.documentElement;
     if (theme === "dark") {
-      root.classList.add("dark")
+      root.classList.add("dark");
     } else {
-      root.classList.remove("dark")
+      root.classList.remove("dark");
     }
-    localStorage.setItem("theme", theme)
-  }, [theme])
+    localStorage.setItem("theme", theme);
+  }, [theme]);
 
-  const toggleTheme = () =>
-    setTheme((t) => (t === "dark" ? "light" : "dark"))
+  const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
 
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
 }
-
-export const useTheme = () => useContext(ThemeContext)

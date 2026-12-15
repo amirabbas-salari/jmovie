@@ -1,17 +1,17 @@
-import { Suspense, useState } from "react"
-import { Outlet } from "react-router-dom"
-import AdminSidebar from "../components/AdminSidebar"
-import AdminTopbar from "../components/AdminTopbar"
-import { useAdmin } from "../context/AdminContext"
-import { Spinner } from "../components/ui"
-import { useSeo } from "../../seo/useSeo"
+import { Suspense, useState } from "react";
+import { Outlet } from "react-router-dom";
+import AdminSidebar from "../components/AdminSidebar";
+import AdminTopbar from "../components/AdminTopbar";
+import { useAdmin } from "@/admin/hooks/useAdmin";
+import { Spinner } from "../components/ui";
+import { useSeo } from "../../seo/useSeo";
 
 export default function AdminLayout() {
   // پنل مدیریت هرگز نباید در موتورهای جستجو ایندکس شود.
-  useSeo({ title: "پنل مدیریت | مووی‌ورس", noindex: true })
+  useSeo({ title: "پنل مدیریت | مووی‌ورس", noindex: true });
 
-  const [sidebarOpen, setSidebarOpen] = useState(false)
-  const { loading } = useAdmin()
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { loading } = useAdmin();
 
   return (
     <div className="min-h-screen bg-[#09090b] font-sans text-zinc-100" dir="rtl">
@@ -29,5 +29,5 @@ export default function AdminLayout() {
         </main>
       </div>
     </div>
-  )
+  );
 }

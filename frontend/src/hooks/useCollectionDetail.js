@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import api from "../services/api";
-
+import { getCollection } from "../services/catalogService";
 
 export default function useCollectionDetail(slug) {
   const [collection, setCollection] = useState(null);
@@ -8,7 +7,7 @@ export default function useCollectionDetail(slug) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug) return undefined;
 
     const controller = new AbortController();
 
@@ -16,17 +15,10 @@ export default function useCollectionDetail(slug) {
       try {
         setLoading(true);
         setError("");
-
-        const response = await api.get(`/collections/${slug}/`, {
-          signal: controller.signal,
-        });
-
-        setCollection(response.data);
+        const data = await getCollection(slug, { signal: controller.signal });
+        setCollection(data);
       } catch (err) {
-        if (
-          err.name !== "CanceledError" &&
-          err.name !== "AbortError"
-        ) {
+        if (err.name !== "CanceledError" && err.name !== "AbortError") {
           setError("خطا در دریافت اطلاعات کالکشن");
         }
       } finally {

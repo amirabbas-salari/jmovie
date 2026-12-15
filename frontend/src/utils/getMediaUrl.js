@@ -5,5 +5,6 @@ export const getMediaUrl = (path) => {
     return path;
   }
 
-  return `${import.meta.env.VITE_MEDIA_BASE_URL}${path}`;
+  const base = import.meta.env.VITE_MEDIA_BASE_URL || "";
+  return `${base}${path}`;
 };

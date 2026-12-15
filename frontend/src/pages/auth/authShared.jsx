@@ -35,7 +35,16 @@ export function TextField({ icon: Icon, error, ...props }) {
   );
 }
 
-export function PasswordField({ value, onChange, name = "password", placeholder = "رمز عبور", error, show, onToggleShow, autoComplete }) {
+export function PasswordField({
+  value,
+  onChange,
+  name = "password",
+  placeholder = "رمز عبور",
+  error,
+  show,
+  onToggleShow,
+  autoComplete,
+}) {
   return (
     <div>
       <div className="relative">
@@ -66,7 +75,10 @@ export function PasswordField({ value, onChange, name = "password", placeholder 
 export function GeneralError({ message }) {
   if (!message) return null;
   return (
-    <div role="alert" className="flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3.5 text-sm leading-6 text-red-200">
+    <div
+      role="alert"
+      className="flex items-start gap-2.5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3.5 text-sm leading-6 text-red-200"
+    >
       <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-300" />
       <span>{message}</span>
     </div>
@@ -107,7 +119,9 @@ export default function AuthShell({ activeTab, image, imageAlt = "", title, subt
               type="button"
               onClick={() => navigate("/login")}
               className={`rounded-xl py-2.5 text-sm font-bold transition ${
-                activeTab === "login" ? `${BRAND} text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)]` : "text-white/60 hover:bg-white/5 hover:text-white"
+                activeTab === "login"
+                  ? `${BRAND} text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)]`
+                  : "text-white/60 hover:bg-white/5 hover:text-white"
               }`}
             >
               ورود
@@ -116,7 +130,9 @@ export default function AuthShell({ activeTab, image, imageAlt = "", title, subt
               type="button"
               onClick={() => navigate("/register")}
               className={`rounded-xl py-2.5 text-sm font-bold transition ${
-                activeTab === "register" ? `${BRAND} text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)]` : "text-white/60 hover:bg-white/5 hover:text-white"
+                activeTab === "register"
+                  ? `${BRAND} text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)]`
+                  : "text-white/60 hover:bg-white/5 hover:text-white"
               }`}
             >
               ثبت‌نام
@@ -124,12 +140,15 @@ export default function AuthShell({ activeTab, image, imageAlt = "", title, subt
           </div>
 
           <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.04] p-6 shadow-[0_30px_90px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:p-8">
-            <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${BRAND} opacity-80`} />
+            <div
+              className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${BRAND} opacity-80`}
+            />
             <h1 className="text-2xl font-extrabold">{title}</h1>
             {subtitle && <p className="mt-2 text-sm leading-7 text-white/60">{subtitle}</p>}
             <p className="mt-4 flex items-start gap-2 rounded-2xl border border-emerald-400/25 bg-emerald-400/10 px-4 py-3 text-[13px] leading-6 text-emerald-200">
               <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
-              مووی‌ورس کاملاً رایگان است؛ برای دانلود هیچ اشتراکی لازم نیست — فقط کافی است وارد حسابت شوی.
+              مووی‌ورس کاملاً رایگان است؛ برای دانلود هیچ اشتراکی لازم نیست — فقط کافی است وارد حسابت
+              شوی.
             </p>
             <div className="mt-6">{children}</div>
           </div>
@@ -147,11 +166,22 @@ export default function AuthShell({ activeTab, image, imageAlt = "", title, subt
             <p className="text-xl font-extrabold leading-9">
               هزاران فیلم و سریال،
               <br />
-              <span className={`${BRAND} bg-clip-text text-transparent`}>کاملاً رایگان، بدون اشتراک</span>
+              <span className={`${BRAND} bg-clip-text text-transparent`}>
+                کاملاً رایگان، بدون اشتراک
+              </span>
             </p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs text-white/80">
-              {["دانلود رایگان با کیفیت‌های مختلف", "فقط با ورود، بدون خرید اشتراک", "لیست تماشای شخصی"].map((t) => (
-                <span key={t} className="rounded-full border border-white/15 bg-black/45 px-3 py-1.5 backdrop-blur">{t}</span>
+              {[
+                "دانلود رایگان با کیفیت‌های مختلف",
+                "فقط با ورود، بدون خرید اشتراک",
+                "لیست تماشای شخصی",
+              ].map((t) => (
+                <span
+                  key={t}
+                  className="rounded-full border border-white/15 bg-black/45 px-3 py-1.5 backdrop-blur"
+                >
+                  {t}
+                </span>
               ))}
             </div>
           </div>

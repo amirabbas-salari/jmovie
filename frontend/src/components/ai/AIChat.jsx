@@ -1,47 +1,39 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  Bot,
-  ChevronDown,
-  MessageCircle,
-  RotateCcw,
-  Send,
-  Sparkles,
-  X,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from "react";
+import { Bot, ChevronDown, MessageCircle, RotateCcw, Send, Sparkles, X } from "lucide-react";
 
-import { sendAIMessage } from '../../services/ai'
-import AIMessage from './AIMessage'
+import { sendAIMessage } from "../../services/ai";
+import AIMessage from "./AIMessage";
 
 const suggestions = [
   {
-    icon: '🎬',
-    text: 'یک فیلم اکشن خوب پیشنهاد بده',
+    icon: "🎬",
+    text: "یک فیلم اکشن خوب پیشنهاد بده",
   },
   {
-    icon: '📺',
-    text: 'چند سریال جنایی جذاب معرفی کن',
+    icon: "📺",
+    text: "چند سریال جنایی جذاب معرفی کن",
   },
   {
-    icon: '🔎',
-    text: 'آیا Interstellar در JMovie هست؟',
+    icon: "🔎",
+    text: "آیا Interstellar در JMovie هست؟",
   },
   {
-    icon: '⭐',
-    text: 'چند فیلم با امتیاز بالا پیشنهاد بده',
+    icon: "⭐",
+    text: "چند فیلم با امتیاز بالا پیشنهاد بده",
   },
-]
+];
 
 const AIChat = ({ initialOpen = false }) => {
-  const [isOpen, setIsOpen] = useState(initialOpen)
-  const [messages, setMessages] = useState([])
-  const [input, setInput] = useState('')
-  const [conversationId, setConversationId] = useState(null)
-  const [sessionId, setSessionId] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+  const [isOpen, setIsOpen] = useState(initialOpen);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState("");
+  const [conversationId, setConversationId] = useState(null);
+  const [sessionId, setSessionId] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  const messagesEndRef = useRef(null)
-  const textareaRef = useRef(null)
+  const messagesEndRef = useRef(null);
+  const textareaRef = useRef(null);
 
   // --------------------------------------------------
   // Auto scroll
@@ -49,9 +41,9 @@ const AIChat = ({ initialOpen = false }) => {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({
-      behavior: 'smooth',
-    })
-  }, [messages, loading])
+      behavior: "smooth",
+    });
+  }, [messages, loading]);
 
   // --------------------------------------------------
   // Focus input when chat opens
@@ -60,98 +52,95 @@ const AIChat = ({ initialOpen = false }) => {
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => {
-        textareaRef.current?.focus()
-      }, 150)
+        textareaRef.current?.focus();
+      }, 150);
     }
-  }, [isOpen])
+  }, [isOpen]);
 
   // --------------------------------------------------
   // Send message
   // --------------------------------------------------
 
   const handleSend = async (customMessage = null) => {
-    const message = (customMessage ?? input).trim()
+    const message = (customMessage ?? input).trim();
 
     if (!message || loading) {
-      return
+      return;
     }
 
-    setInput('')
-    setError(null)
+    setInput("");
+    setError(null);
 
-    setMessages(prev => [
+    setMessages((prev) => [
       ...prev,
       {
-        role: 'user',
+        role: "user",
         content: message,
       },
-    ])
+    ]);
 
-    setLoading(true)
+    setLoading(true);
 
     try {
       const data = await sendAIMessage({
         message,
         conversationId,
         sessionId,
-      })
+      });
 
       if (data.conversation_id) {
-        setConversationId(data.conversation_id)
+        setConversationId(data.conversation_id);
       }
 
       if (data.session_id) {
-        setSessionId(data.session_id)
+        setSessionId(data.session_id);
       }
 
-      setMessages(prev => [
+      setMessages((prev) => [
         ...prev,
         {
-            role: 'assistant',
-            content: data.message,
-            type: data.type ?? 'text',
-            items: data.items ?? [],
-            request: data.request ?? null,
+          role: "assistant",
+          content: data.message,
+          type: data.type ?? "text",
+          items: data.items ?? [],
+          request: data.request ?? null,
         },
-      ])
+      ]);
     } catch (err) {
-      console.error('AI chat error:', err)
+      console.error("AI chat error:", err);
 
-      setError(
-        err.response?.data?.detail ||
-        'خطایی در ارتباط با سرویس هوش مصنوعی رخ داد.'
-      )
+      setError(err.response?.data?.detail || "خطایی در ارتباط با سرویس هوش مصنوعی رخ داد.");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   // --------------------------------------------------
   // Keyboard
   // --------------------------------------------------
 
-  const handleKeyDown = event => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault()
-      handleSend()
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      handleSend();
     }
-  }
+  };
 
   // --------------------------------------------------
   // New conversation
   // --------------------------------------------------
 
   const handleNewConversation = () => {
-    setMessages([])
-    setInput('')
-    setConversationId(null)
-    setSessionId(null)
-    setError(null)
+    setMessages([]);
+    setInput("");
+    setConversationId(null);
+    setSessionId(null);
+    setError(null);
 
     setTimeout(() => {
-      textareaRef.current?.focus()
-    }, 100)
-  }
+      textareaRef.current?.focus();
+    }, 100);
+  };
 
   // --------------------------------------------------
   // Closed state
@@ -189,7 +178,7 @@ const AIChat = ({ initialOpen = false }) => {
           "
         />
       </button>
-    )
+    );
   }
 
   // --------------------------------------------------
@@ -235,7 +224,6 @@ const AIChat = ({ initialOpen = false }) => {
         "
       >
         <div className="flex items-center gap-3">
-
           {/* AI Avatar */}
 
           <div
@@ -250,10 +238,7 @@ const AIChat = ({ initialOpen = false }) => {
               shadow-lg
             "
           >
-            <Bot
-              size={21}
-              strokeWidth={1.8}
-            />
+            <Bot size={21} strokeWidth={1.8} />
 
             <span
               className="
@@ -270,24 +255,16 @@ const AIChat = ({ initialOpen = false }) => {
 
           <div>
             <div className="flex items-center gap-1.5">
-              <h2 className="text-sm font-semibold">
-                JMovie AI
-              </h2>
+              <h2 className="text-sm font-semibold">JMovie AI</h2>
 
-              <Sparkles
-                size={13}
-                className="text-[#d96a78]"
-              />
+              <Sparkles size={13} className="text-[#d96a78]" />
             </div>
 
-            <p className="mt-0.5 text-[11px] text-gray-500">
-              دستیار هوشمند JMovie
-            </p>
+            <p className="mt-0.5 text-[11px] text-gray-500">دستیار هوشمند JMovie</p>
           </div>
         </div>
 
         <div className="flex items-center gap-1">
-
           {/* New conversation */}
 
           <button
@@ -343,7 +320,6 @@ const AIChat = ({ initialOpen = false }) => {
           py-5
         "
       >
-
         {/* ================= Welcome ================= */}
 
         {messages.length === 0 && !loading && (
@@ -358,7 +334,6 @@ const AIChat = ({ initialOpen = false }) => {
               text-center
             "
           >
-
             {/* Icon */}
 
             <div
@@ -371,16 +346,10 @@ const AIChat = ({ initialOpen = false }) => {
                 bg-[#8b1e2d]/10
               "
             >
-              <Sparkles
-                size={28}
-                className="text-[#c95264]"
-                strokeWidth={1.7}
-              />
+              <Sparkles size={28} className="text-[#c95264]" strokeWidth={1.7} />
             </div>
 
-            <h3 className="text-lg font-semibold">
-              سلام 👋
-            </h3>
+            <h3 className="text-lg font-semibold">سلام 👋</h3>
 
             <p
               className="
@@ -393,8 +362,7 @@ const AIChat = ({ initialOpen = false }) => {
             >
               من دستیار هوشمند JMovie هستم.
               <br />
-              می‌تونم برای پیدا کردن یا انتخاب
-              فیلم و سریال کمکت کنم.
+              می‌تونم برای پیدا کردن یا انتخاب فیلم و سریال کمکت کنم.
             </p>
 
             {/* Suggestions */}
@@ -456,21 +424,14 @@ const AIChat = ({ initialOpen = false }) => {
 
         {messages.length > 0 && (
           <div className="space-y-5">
-
-
             {messages.map((message, index) => (
-              <AIMessage
-                key={index}
-                message={message}
-              />
+              <AIMessage key={index} message={message} />
             ))}
-
 
             {/* ================= Typing ================= */}
 
             {loading && (
               <div className="flex items-end justify-end gap-2">
-
                 <div
                   className="
                     flex items-center
@@ -497,10 +458,7 @@ const AIChat = ({ initialOpen = false }) => {
                     text-[#c95264]
                   "
                 >
-                  <Bot
-                    size={14}
-                    strokeWidth={2}
-                  />
+                  <Bot size={14} strokeWidth={2} />
                 </div>
               </div>
             )}
@@ -554,11 +512,10 @@ const AIChat = ({ initialOpen = false }) => {
             focus-within:bg-white/[0.05]
           "
         >
-
           <textarea
             ref={textareaRef}
             value={input}
-            onChange={event => setInput(event.target.value)}
+            onChange={(event) => setInput(event.target.value)}
             onKeyDown={handleKeyDown}
             disabled={loading}
             rows={1}
@@ -601,10 +558,7 @@ const AIChat = ({ initialOpen = false }) => {
               disabled:opacity-30
             "
           >
-            <Send
-              size={17}
-              strokeWidth={2}
-            />
+            <Send size={17} strokeWidth={2} />
           </button>
         </div>
 
@@ -625,7 +579,7 @@ const AIChat = ({ initialOpen = false }) => {
         </div>
       </footer>
     </div>
-  )
-}
+  );
+};
 
-export default AIChat
+export default AIChat;

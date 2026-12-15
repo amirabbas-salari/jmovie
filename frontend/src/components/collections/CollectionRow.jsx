@@ -4,23 +4,9 @@ import CollectionCard from "./CollectionCard";
 import useCollections from "../../hooks/useCollections";
 import SectionHeader from "../ui/SectionHeader";
 
-
 export default function CollectionRow({ onSeeAll }) {
-  const {
-    collections,
-    featuredCollection,
-    loading,
-    error,
-    search,
-    setSearch,
-    sort,
-    setSort,
-    page,
-    setPage,
-    pagination,
-  } = useCollections({ withFeatured: false });
-  
-  
+  const { collections } = useCollections({ withFeatured: false });
+
   const scrollRef = useRef(null);
 
   const scroll = (dir) => {
@@ -42,7 +28,6 @@ export default function CollectionRow({ onSeeAll }) {
         className="px-6 sm:px-10 lg:px-16"
       />
 
-      
       {/* لیست + دکمه‌های ناوبری */}
       <div className="group/row relative">
         {/* دکمه راست (در RTL یعنی قبلی‌ها) */}
@@ -56,9 +41,11 @@ export default function CollectionRow({ onSeeAll }) {
             opacity-0 transition-opacity duration-300
             group-hover/row:opacity-100 md:flex"
         >
-          <span className="grid h-11 w-11 place-items-center rounded-full
+          <span
+            className="grid h-11 w-11 place-items-center rounded-full
             bg-white/10 backdrop-blur-md transition-all hover:scale-110
-            hover:bg-white/20">
+            hover:bg-white/20"
+          >
             <FiChevronRight className="text-2xl" />
           </span>
         </button>
@@ -74,9 +61,11 @@ export default function CollectionRow({ onSeeAll }) {
             opacity-0 transition-opacity duration-300
             group-hover/row:opacity-100 md:flex"
         >
-          <span className="grid h-11 w-11 place-items-center rounded-full
+          <span
+            className="grid h-11 w-11 place-items-center rounded-full
             bg-white/10 backdrop-blur-md transition-all hover:scale-110
-            hover:bg-white/20">
+            hover:bg-white/20"
+          >
             <FiChevronLeft className="text-2xl" />
           </span>
         </button>
@@ -89,12 +78,9 @@ export default function CollectionRow({ onSeeAll }) {
             [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none]
             [scrollbar-width:none]"
         >
-        {collections.map((collection) => (
-          <CollectionCard
-            key={collection.id}
-            collection={collection}
-          />
-        ))}
+          {collections.map((collection) => (
+            <CollectionCard key={collection.id} collection={collection} />
+          ))}
         </div>
       </div>
     </section>

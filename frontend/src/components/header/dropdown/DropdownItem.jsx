@@ -9,8 +9,6 @@ export function DropdownItem({
   className = "",
   children,
 }) {
-  
-
   const combinedClasses = `
     flex
     items-center
@@ -41,7 +39,6 @@ export function DropdownItem({
     ${className}
   `.trim();
 
-
   const handleClick = (event) => {
     if (tag === "button") {
       event.preventDefault();
@@ -53,22 +50,14 @@ export function DropdownItem({
 
   if (tag === "a" && to) {
     return (
-      <Link
-        to={to}
-        onClick={handleClick}
-        className={combinedClasses}
-      >
+      <Link to={to} onClick={handleClick} className={combinedClasses}>
         {children}
       </Link>
     );
   }
 
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      className={combinedClasses}
-    >
+    <button type="button" onClick={handleClick} className={combinedClasses}>
       {children}
     </button>
   );

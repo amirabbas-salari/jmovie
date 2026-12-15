@@ -1,4 +1,4 @@
-import { FiChevronLeft } from "react-icons/fi"
+import { FiChevronLeft } from "react-icons/fi";
 
 export default function SectionHeader({
   title,
@@ -13,9 +13,7 @@ export default function SectionHeader({
         <span className="h-10 w-1.5 shrink-0 rounded-full bg-brand-gradient shadow-glow-sm" />
         <div>
           {eyebrow && <p className="section-eyebrow mb-1">{eyebrow}</p>}
-          <h2 className="text-xl font-black tracking-tight text-white sm:text-[26px]">
-            {title}
-          </h2>
+          <h2 className="text-xl font-black tracking-tight text-white sm:text-[26px]">{title}</h2>
         </div>
       </div>
 
@@ -30,5 +28,5 @@ export default function SectionHeader({
         </button>
       )}
     </div>
-  )
+  );
 }

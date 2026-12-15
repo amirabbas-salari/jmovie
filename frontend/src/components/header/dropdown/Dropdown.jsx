@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 export function Dropdown({
   isOpen,
   onClose,
-  anchorRef,      // ref دکمه‌ی toggle برای پوزیشن دسکتاپ
+  anchorRef, // ref دکمه‌ی toggle برای پوزیشن دسکتاپ
   children,
   className = "",
 }) {
@@ -29,7 +29,6 @@ export function Dropdown({
         top: rect.bottom + 8,
         left,
       });
-
     }
 
     updatePosition();
@@ -53,8 +52,7 @@ export function Dropdown({
       }
     }
     document.addEventListener("mousedown", handleClickOutside);
-    return () =>
-      document.removeEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [onClose]);
 
   // قفل اسکرول صفحه فقط در موبایل
@@ -75,10 +73,7 @@ export function Dropdown({
   return createPortal(
     <>
       {/* Backdrop فقط در موبایل */}
-      <div
-        className="fixed inset-0 z-[60] bg-black/40 sm:hidden"
-        onClick={() => onClose?.()}
-      />
+      <div className="fixed inset-0 z-[60] bg-black/40 sm:hidden" onClick={() => onClose?.()} />
 
       <div
         ref={dropdownRef}

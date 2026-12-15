@@ -1,6 +1,6 @@
-import MediaListPage from "../components/MediaListPage"
-import { moviesApi } from "../services/adminApi"
-import { P } from "../permissions"
+import MediaListPage from "../components/MediaListPage";
+import { moviesApi } from "../services/adminApi";
+import { P } from "../permissions";
 
 export default function Movies() {
   return (
@@ -12,5 +12,5 @@ export default function Movies() {
       kindLabel="فیلم"
       perms={{ add: P.movieAdd, change: P.movieChange, delete: P.movieDelete }}
     />
-  )
+  );
 }

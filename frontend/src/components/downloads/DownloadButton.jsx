@@ -1,14 +1,11 @@
-import { Download, Lock, Globe, Languages } from "lucide-react";
+import { Download, Lock } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
 const DownloadButton = ({ download }) => {
+  const location = useLocation();
 
-  const isLocked = !download.url;
-
-  
   return (
     <div className="space-y-4">
-
       {/* دکمه دانلود */}
 
       {download.url ? (

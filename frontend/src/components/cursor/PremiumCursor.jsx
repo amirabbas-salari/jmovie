@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useCursor } from "../../context/CursorContext";
+import { useCursor } from "@/hooks/useCursor";
 
 import "./Cursor.css";
 
@@ -52,13 +52,7 @@ export default function PremiumCursor() {
       />
 
       {/* Dot */}
-      <div
-        ref={dotRef}
-        className={[
-          "cursor-dot",
-          visible ? "cursor-visible" : "",
-        ].join(" ")}
-      />
+      <div ref={dotRef} className={["cursor-dot", visible ? "cursor-visible" : ""].join(" ")} />
     </>
   );
 }

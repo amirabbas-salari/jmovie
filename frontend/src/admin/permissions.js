@@ -36,7 +36,7 @@ export const P = {
   userDelete: "accounts.delete_user",
   agentView: "content_agent.view_agentrun",
   agentRun: "content_agent.add_agentrun",
-}
+};
 
 // برچسب فارسی گروه‌های مجوز در صفحه‌ی «نقش‌ها»
 export const APP_LABELS = {
@@ -50,11 +50,11 @@ export const APP_LABELS = {
   accounts: "کاربران",
   adminapi: "پنل مدیریت",
   auth: "نقش‌ها و گروه‌ها",
-}
+};
 
 export const VERB_LABELS = {
   view: "مشاهده",
   add: "افزودن",
   change: "ویرایش",
   delete: "حذف",
-}
+};

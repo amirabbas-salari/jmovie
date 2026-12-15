@@ -27,12 +27,10 @@ export const normalize = (d = {}) => {
     poster: d.poster,
     backdrop: d.backdrop,
     backdrop_url: d.backdrop_url,
-    seasons: d.seasons|| [],
+    seasons: d.seasons || [],
 
     genres: (d.genres || []).map((g) =>
-      typeof g === "object"
-        ? { name: g.name, slug: g.slug }
-        : { name: g, slug: g }
+      typeof g === "object" ? { name: g.name, slug: g.slug } : { name: g, slug: g }
     ),
 
     cast: cast

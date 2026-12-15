@@ -13,7 +13,6 @@ export default function CollectionSkeleton() {
       {/* ================= Posters ================= */}
 
       <div className="relative flex h-72 items-center justify-center overflow-hidden">
-
         {/* Background */}
         <div className="absolute inset-0 animate-pulse bg-white/5" />
 
@@ -62,7 +61,6 @@ export default function CollectionSkeleton() {
       {/* ================= Body ================= */}
 
       <div className="space-y-5 p-6">
-
         {/* Title */}
         <div
           className="
@@ -76,17 +74,14 @@ export default function CollectionSkeleton() {
 
         {/* Description */}
         <div className="space-y-2">
-
           <div className="h-4 w-full animate-pulse rounded bg-white/10" />
 
           <div className="h-4 w-11/12 animate-pulse rounded bg-white/10" />
-
         </div>
 
         {/* Stats */}
 
         <div className="grid grid-cols-3 gap-3">
-
           {[1, 2, 3].map((item) => (
             <div
               key={item}
@@ -105,7 +100,6 @@ export default function CollectionSkeleton() {
               <div className="mx-auto mt-2 h-3 w-12 animate-pulse rounded bg-white/10" />
             </div>
           ))}
-
         </div>
 
         {/* Button */}
@@ -119,7 +113,6 @@ export default function CollectionSkeleton() {
             bg-white/10
           "
         />
-
       </div>
     </article>
   );

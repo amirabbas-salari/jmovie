@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  CheckCircle2, ChevronRight, ImagePlus, Loader2, Lock, Mail, PartyPopper, SkipForward, User, UserPlus,
+  CheckCircle2,
+  ChevronRight,
+  ImagePlus,
+  Loader2,
+  Lock,
+  Mail,
+  PartyPopper,
+  SkipForward,
+  User,
+  UserPlus,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { login, register } from "../../services/authService";
 import { saveTokens } from "../../utils/token";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { useSeo } from "../../seo/useSeo";
 import AuthShell, { GeneralError, PasswordField, TextField } from "./authShared";
 import { BRAND, parseApiErrors, passwordStrength } from "./authUtils";
@@ -26,7 +35,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function Register() {
   useSeo({
     title: "ثبت‌نام | مووی‌ورس",
-    description: "در مووی‌ورس رایگان ثبت‌نام کنید؛ دانلود فیلم و سریال کاملاً رایگان است و فقط به ورود نیاز دارد — بدون خرید اشتراک.",
+    description:
+      "در مووی‌ورس رایگان ثبت‌نام کنید؛ دانلود فیلم و سریال کاملاً رایگان است و فقط به ورود نیاز دارد — بدون خرید اشتراک.",
     path: "/register",
     noindex: true,
   });
@@ -71,7 +81,8 @@ function Register() {
     if (!form.password) errors.password = "رمز عبور را وارد کنید.";
     else if (form.password.length < 8) errors.password = "رمز عبور باید حداقل ۸ نویسه باشد.";
     if (!form.confirmPassword) errors.confirmPassword = "تکرار رمز عبور را وارد کنید.";
-    else if (form.password !== form.confirmPassword) errors.confirmPassword = "رمز عبور و تکرار آن با هم مطابقت ندارند.";
+    else if (form.password !== form.confirmPassword)
+      errors.confirmPassword = "رمز عبور و تکرار آن با هم مطابقت ندارند.";
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -110,7 +121,9 @@ function Register() {
           const blob = await resp.blob();
           const fileName = selectedAvatar.value.split("/").pop() || "avatar.webp";
           formData.append("avatar", new File([blob], fileName, { type: blob.type }));
-        } catch { /* آواتار پیش‌فرض اختیاری است؛ بدون آن ادامه بده */ }
+        } catch {
+          /* آواتار پیش‌فرض اختیاری است؛ بدون آن ادامه بده */
+        }
       }
       await register(formData);
 
@@ -145,10 +158,18 @@ function Register() {
         subtitle="ثبت‌نام با موفقیت انجام شد. حالا وارد حسابت شو و رایگان دانلود کن؛ اشتراکی در کار نیست."
       >
         <div className="flex flex-col items-center text-center">
-          <div className={`flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ${BRAND} shadow-[0_20px_50px_rgba(225,29,72,0.35)] ring-4 ring-white/10`}>
-            {selectedAvatar
-              ? <img src={selectedAvatar.value} alt="آواتار شما" className="h-full w-full object-cover" />
-              : <PartyPopper className="h-12 w-12 text-white" />}
+          <div
+            className={`flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ${BRAND} shadow-[0_20px_50px_rgba(225,29,72,0.35)] ring-4 ring-white/10`}
+          >
+            {selectedAvatar ? (
+              <img
+                src={selectedAvatar.value}
+                alt="آواتار شما"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <PartyPopper className="h-12 w-12 text-white" />
+            )}
           </div>
           <p className="mt-4 inline-flex items-center gap-2 text-sm text-white/80">
             <CheckCircle2 className="h-4 w-4 text-emerald-300" />
@@ -181,13 +202,23 @@ function Register() {
 
           <div className="flex items-center gap-4">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 ring-2 ring-rose-400/40">
-              {selectedAvatar
-                ? <img src={selectedAvatar.value} alt="آواتار انتخابی" className="h-full w-full object-cover" />
-                : <User className="h-9 w-9 text-white/60" />}
+              {selectedAvatar ? (
+                <img
+                  src={selectedAvatar.value}
+                  alt="آواتار انتخابی"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <User className="h-9 w-9 text-white/60" />
+              )}
             </div>
             <div className="text-sm leading-6 text-white/65">
               <p className="font-semibold text-white">{form.username}</p>
-              <p>{selectedAvatar ? "آواتار انتخاب شد؛ اگر خواستی از گالری زیر عوضش کن." : "از گالری زیر انتخاب کن یا عکس خودت را آپلود کن."}</p>
+              <p>
+                {selectedAvatar
+                  ? "آواتار انتخاب شد؛ اگر خواستی از گالری زیر عوضش کن."
+                  : "از گالری زیر انتخاب کن یا عکس خودت را آپلود کن."}
+              </p>
             </div>
           </div>
 
@@ -202,7 +233,12 @@ function Register() {
                   aria-pressed={active}
                   className={`overflow-hidden rounded-2xl ring-2 transition hover:scale-[1.03] ${active ? "ring-rose-400" : "ring-white/10 hover:ring-white/30"}`}
                 >
-                  <img src={src} alt={`آواتار ${i + 1}`} className="aspect-square w-full object-cover" loading="lazy" />
+                  <img
+                    src={src}
+                    alt={`آواتار ${i + 1}`}
+                    className="aspect-square w-full object-cover"
+                    loading="lazy"
+                  />
                 </button>
               );
             })}
@@ -227,13 +263,20 @@ function Register() {
               disabled={submitting}
               className={`flex flex-1 items-center justify-center gap-2 rounded-2xl ${BRAND} px-5 py-3.5 text-sm font-bold text-white shadow-[0_16px_40px_rgba(225,29,72,0.3)] transition hover:opacity-90 disabled:cursor-wait disabled:opacity-60`}
             >
-              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <UserPlus className="h-4 w-4" />
+              )}
               {submitting ? "در حال ساخت حساب..." : "ساخت حساب کاربری"}
             </button>
           </div>
           <button
             type="button"
-            onClick={() => { setSelectedAvatar(null); finalSignup(); }}
+            onClick={() => {
+              setSelectedAvatar(null);
+              finalSignup();
+            }}
             disabled={submitting}
             className="mx-auto flex items-center gap-1.5 text-xs text-white/50 transition hover:text-white disabled:opacity-50"
           >
@@ -294,7 +337,10 @@ function Register() {
           {form.password && (
             <div className="mt-2.5 flex items-center gap-3">
               <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                <div className={`h-full rounded-full transition-all duration-300 ${strength.color}`} style={{ width: strength.width }} />
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${strength.color}`}
+                  style={{ width: strength.width }}
+                />
               </div>
               <span className="text-[11px] text-white/55">قدرت رمز: {strength.label}</span>
             </div>
@@ -311,9 +357,11 @@ function Register() {
           show={showConfirm}
           onToggleShow={() => setShowConfirm((p) => !p)}
         />
-        {form.confirmPassword && form.password !== form.confirmPassword && !fieldErrors.confirmPassword && (
-          <p className="-mt-2 text-xs text-amber-300">رمز عبور و تکرار آن هنوز یکی نیستند.</p>
-        )}
+        {form.confirmPassword &&
+          form.password !== form.confirmPassword &&
+          !fieldErrors.confirmPassword && (
+            <p className="-mt-2 text-xs text-amber-300">رمز عبور و تکرار آن هنوز یکی نیستند.</p>
+          )}
 
         <button
           type="submit"

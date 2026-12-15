@@ -1,12 +1,8 @@
-import {
-  Play,
-  Download,
-} from "lucide-react";
+import { Play, Download } from "lucide-react";
 
 const EpisodeActions = ({ episode }) => {
   return (
     <div className="flex flex-wrap gap-3">
-
       {episode.watch_url && (
         <a
           href={episode.watch_url}
@@ -30,7 +26,6 @@ const EpisodeActions = ({ episode }) => {
           "
         >
           <Play size={16} />
-
           پخش آنلاین
         </a>
       )}
@@ -59,11 +54,9 @@ const EpisodeActions = ({ episode }) => {
           "
         >
           <Download size={16} />
-
           دانلود
         </a>
       )}
-
     </div>
   );
 };

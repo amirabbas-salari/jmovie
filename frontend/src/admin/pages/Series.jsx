@@ -1,6 +1,6 @@
-import MediaListPage from "../components/MediaListPage"
-import { seriesApi } from "../services/adminApi"
-import { P } from "../permissions"
+import MediaListPage from "../components/MediaListPage";
+import { seriesApi } from "../services/adminApi";
+import { P } from "../permissions";
 
 export default function Series() {
   return (
@@ -12,5 +12,5 @@ export default function Series() {
       kindLabel="سریال"
       perms={{ add: P.seriesAdd, change: P.seriesChange, delete: P.seriesDelete }}
     />
-  )
+  );
 }

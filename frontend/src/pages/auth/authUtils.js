@@ -31,10 +31,16 @@ export const translateServerMessage = (msg) => {
 export function parseApiErrors(err, fallback = "خطایی رخ داد؛ دوباره تلاش کنید.") {
   const res = err?.response;
   if (!res) {
-    return { general: "ارتباط با سرور برقرار نشد؛ اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.", fields: {} };
+    return {
+      general: "ارتباط با سرور برقرار نشد؛ اتصال اینترنت را بررسی کنید و دوباره تلاش کنید.",
+      fields: {},
+    };
   }
   if (res.status === 429) {
-    return { general: "تعداد تلاش‌ها زیاد شده است؛ چند دقیقه صبر کنید و دوباره تلاش کنید.", fields: {} };
+    return {
+      general: "تعداد تلاش‌ها زیاد شده است؛ چند دقیقه صبر کنید و دوباره تلاش کنید.",
+      fields: {},
+    };
   }
   const data = res.data;
   if (!data || typeof data !== "object") return { general: fallback, fields: {} };
@@ -74,5 +80,10 @@ export function passwordStrength(password) {
     { label: "عالی", color: "bg-emerald-400" },
   ];
   const level = levels[Math.min(score, 5)];
-  return { score, label: level.label, width: `${Math.max(8, (score / 5) * 100)}%`, color: level.color };
+  return {
+    score,
+    label: level.label,
+    width: `${Math.max(8, (score / 5) * 100)}%`,
+    color: level.color,
+  };
 }

@@ -1,4 +1,6 @@
-import api from "../../services/api";
+import { getMovie, listMovies } from "../../services/catalogService";
+import { createComment, listComments } from "../../services/commentsService";
+import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -17,7 +19,18 @@ import { breadcrumbJsonLd, movieJsonLd } from "../../seo/jsonLd";
 const MovieDetails = () => {
   const navigate = useNavigate();
   const { slug } = useParams();
-  const [movie, setMovie] = useState(null);
+  const { user } = useAuth();
+  const [movieState, setMovieState] = useState({
+    slug: null,
+    movie: null,
+    suggestions: [],
+    comments: [],
+  });
+
+  const movie = movieState.slug === slug ? movieState.movie : null;
+  const suggestions = movieState.slug === slug ? movieState.suggestions : [];
+  const comments = movieState.slug === slug ? movieState.comments : [];
+  const loading = movieState.slug !== slug;
 
   // سئو: تایتل/دیسکریپشن هدفمند برای «دانلود فیلم X» + داده‌ی ساخت‌یافته
   useSeo({
@@ -44,66 +57,83 @@ const MovieDetails = () => {
         ]
       : undefined,
   });
-  const [suggestions, setSuggestions] = useState([]);
-  const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
-
 
   // ارسال کامنت جدید
   const handleAddComment = async (text) => {
     if (!text?.trim() || !movie?.id) return;
-    try {
-      const res = await api.post(`/comments/`, {
-        movie: movie.id,
-        text: text.trim(),
-      });
-      // کامنت جدید رو بالای لیست اضافه می‌کنیم
-      setComments((prev) => [res.data, ...prev]);
-    } catch (e) {
-      console.error("Add comment failed", e);
-    }
+    const created = await createComment({
+      contentType: "movie",
+      objectId: movie.id,
+      text,
+    });
+    const newComment = {
+      ...created,
+      user: {
+        id: user?.id,
+        username: user?.username || "شما",
+        avatar: user?.avatar || null,
+      },
+    };
+    setMovieState((prev) => ({
+      ...prev,
+      comments: [newComment, ...prev.comments],
+    }));
   };
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setSuggestions([]);
-    setComments([]);
 
-    api
-      .get(`/movies/${slug}/`)
-      .then(async (res) => {
+    getMovie(slug)
+      .then(async (raw) => {
         if (!alive) return;
-        const data = normalize(res.data);
-        setMovie(data);
+        const data = normalize(raw);
+        setMovieState({
+          slug,
+          movie: data,
+          suggestions: [],
+          comments: [],
+        });
 
-        // --- کامنت‌ها ---
-        try {
-          const cm = await api.get(`/comments/`, {
-            params: { movie: data.id, page_size: 50 },
-          });
-          const list = cm.data.results ?? cm.data ?? [];
-          if (alive) setComments(list);
-        } catch (e) {
-          console.error("Comments failed", e);
-        }
-
-        // --- پیشنهادها ---
         const g = data.genres?.[0]?.slug;
-        if (!g) return;
-        try {
-          const sug = await api.get(`/movies/`, {
-            params: { genre: g, page_size: 8 },
-          });
-          const list = (sug.data.results ?? sug.data ?? []).filter(
-            (m) => m.slug !== slug
-          );
-          if (alive) setSuggestions(list);
-        } catch (e) {
-          console.error("Suggestions failed", e);
+        const [commentsRes, suggestionsRes] = await Promise.allSettled([
+          listComments({
+            contentType: "movie",
+            objectId: data.id,
+          }),
+          g ? listMovies({ genre: g, page_size: 8 }) : Promise.resolve(null),
+        ]);
+
+        if (!alive) return;
+        if (commentsRes.status === "rejected") {
+          console.error("Comments failed", commentsRes.reason);
         }
+        if (suggestionsRes.status === "rejected") {
+          console.error("Suggestions failed", suggestionsRes.reason);
+        }
+
+        const commentsList = commentsRes.status === "fulfilled" ? commentsRes.value : [];
+        const rawSuggestions =
+          suggestionsRes.status === "fulfilled" && suggestionsRes.value
+            ? (suggestionsRes.value.results ?? suggestionsRes.value ?? [])
+            : [];
+        const suggestionsList = rawSuggestions.filter((m) => m.slug !== slug);
+
+        setMovieState((prev) =>
+          prev.slug === slug
+            ? { ...prev, comments: commentsList, suggestions: suggestionsList }
+            : prev
+        );
       })
-      .finally(() => alive && setLoading(false));
+      .catch(() => {
+        if (alive) {
+          setMovieState({
+            slug,
+            movie: null,
+            suggestions: [],
+            comments: [],
+          });
+        }
+      });
 
     return () => {
       alive = false;
@@ -135,20 +165,15 @@ const MovieDetails = () => {
       </div>
 
       <div className="px-0">
-      <MediaRow
+        <MediaRow
           title="پیشنهادی"
           media={suggestions}
           type="movie"
           onSeeAll={() => navigate("/movies")}
-      />
+        />
 
-      <CommentsSection
-        comments={comments}
-        mediaId={movie.id}
-        onAddComment={handleAddComment}
-      />
+        <CommentsSection comments={comments} mediaId={movie.id} onAddComment={handleAddComment} />
       </div>
-
     </main>
   );
 };

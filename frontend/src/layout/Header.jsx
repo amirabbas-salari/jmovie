@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { Bell, Search, X } from "lucide-react";
 
-import { useTheme } from "../context/ThemeContext";
-import { useAuth } from "../context/AuthContext";
+import { useTheme } from "@/hooks/useTheme";
 
-import ThemeToggle from "../components/ui/ThemeToggle";
 import UserMenu from "../components/header/UserMenu";
 import SearchBar from "../components/header/SearchBar";
 
@@ -22,8 +20,6 @@ const navItems = [
 
 export default function Header() {
   const { theme } = useTheme();
-
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   return (
@@ -53,7 +49,7 @@ export default function Header() {
 
           <div className="flex items-center justify-between h-full px-6">
             {/* Logo */}
-            <a href="/" className="flex items-center gap-0 shrink-0">
+            <Link to="/" className="flex items-center gap-0 shrink-0">
               <img
                 src={theme === "dark" ? "/Logo-red.svg" : "/Logo-dark.svg"}
                 alt="لوگو"
@@ -63,7 +59,7 @@ export default function Header() {
               <span className="text-2xl font-black text-white">
                 مووی<span className="text-gradient">ورس</span>
               </span>
-            </a>
+            </Link>
 
             {/* Desktop Nav */}
             <nav className="flex items-center gap-1.5" aria-label="ناوبری اصلی">
@@ -71,9 +67,7 @@ export default function Header() {
                 <NavLink
                   key={item.path}
                   to={`/${item.path}`}
-                  className={({ isActive }) =>
-                    `nav-pill ${isActive ? "nav-pill-active" : ""}`
-                  }
+                  className={({ isActive }) => `nav-pill ${isActive ? "nav-pill-active" : ""}`}
                 >
                   {item.label}
                 </NavLink>
@@ -88,11 +82,7 @@ export default function Header() {
                 aria-label={searchOpen ? "بستن جستجو" : "جستجو"}
                 className="icon-btn h-11 w-11"
               >
-                {searchOpen ? (
-                  <X className="h-5 w-5" />
-                ) : (
-                  <Search className="h-5 w-5" />
-                )}
+                {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
               </button>
 
               <button type="button" aria-label="اعلان‌ها" className="icon-btn relative h-11 w-11">
@@ -105,10 +95,7 @@ export default function Header() {
           </div>
         </div>
 
-        <SearchBar
-          open={searchOpen}
-          onClose={() => setSearchOpen(false)}
-        />
+        <SearchBar open={searchOpen} onClose={() => setSearchOpen(false)} />
       </header>
 
       {/* Mobile Header */}

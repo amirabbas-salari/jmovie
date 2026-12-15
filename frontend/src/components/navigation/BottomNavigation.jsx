@@ -1,11 +1,5 @@
 import { NavLink } from "react-router-dom";
-import {
-  House,
-  Clapperboard,
-  Tv,
-  LibraryBig,
-  User,
-} from "lucide-react";
+import { House, Clapperboard, Tv, LibraryBig, User } from "lucide-react";
 
 const items = [
   { label: "خانه", icon: House, path: "/home" },

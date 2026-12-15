@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import SideImage from "../components/ui/SideImages";
 import { useSeo } from "../seo/useSeo";
-import api from "../services/api";
+import { sendSupportMessage } from "../services/supportService";
 
 const BRAND = "bg-[linear-gradient(135deg,#fb7185,#e11d48_48%,#9333ea)]";
 
@@ -74,7 +74,9 @@ function FAQItem({ item, isOpen, onToggle }) {
   return (
     <div
       className={`overflow-hidden rounded-2xl border backdrop-blur-xl transition ${
-        isOpen ? "border-rose-400/30 bg-white/[0.07]" : "border-white/10 bg-white/[0.04] hover:border-white/20"
+        isOpen
+          ? "border-rose-400/30 bg-white/[0.07]"
+          : "border-white/10 bg-white/[0.04] hover:border-white/20"
       }`}
     >
       <button
@@ -88,10 +90,14 @@ function FAQItem({ item, isOpen, onToggle }) {
             isOpen ? `${BRAND} text-white` : "bg-white/10 text-white/70"
           }`}
         >
-          <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} />
+          <ChevronDown
+            className={`h-4 w-4 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
+          />
         </span>
       </button>
-      <div className={`grid transition-all duration-300 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+      <div
+        className={`grid transition-all duration-300 ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}
+      >
         <div className="overflow-hidden">
           <div className="border-t border-white/10 px-4 py-4 text-sm leading-7 text-white/75 sm:px-5">
             {item.answer}
@@ -141,8 +147,21 @@ export default function SupportPage() {
   const [honeypot, setHoneypot] = useState("");
 
   const [general, setGeneral] = useState({ name: "", email: "", subject: "", message: "" });
-  const [report, setReport] = useState({ name: "", email: "", mediaTitle: "", quality: "", issue: "" });
-  const [requestForm, setRequestForm] = useState({ name: "", email: "", title: "", year: "", type: "movie", note: "" });
+  const [report, setReport] = useState({
+    name: "",
+    email: "",
+    mediaTitle: "",
+    quality: "",
+    issue: "",
+  });
+  const [requestForm, setRequestForm] = useState({
+    name: "",
+    email: "",
+    title: "",
+    year: "",
+    type: "movie",
+    note: "",
+  });
 
   const bind = (setter) => (e) => {
     const { name, value } = e.target;
@@ -170,7 +189,11 @@ export default function SupportPage() {
         email: requestForm.email,
         subject: composed,
         message: requestForm.note.trim().length >= 5 ? requestForm.note : composed,
-        meta: { "نام اثر": requestForm.title, "سال انتشار": requestForm.year, "نوع محتوا": typeLabel },
+        meta: {
+          "نام اثر": requestForm.title,
+          "سال انتشار": requestForm.year,
+          "نوع محتوا": typeLabel,
+        },
         website: honeypot,
       };
     }
@@ -180,7 +203,8 @@ export default function SupportPage() {
   const validate = () => {
     if (activeTab === "general") {
       if (!general.name.trim()) return "نام خود را وارد کنید.";
-      if (!general.message.trim() || general.message.trim().length < 5) return "متن پیام را کامل بنویسید.";
+      if (!general.message.trim() || general.message.trim().length < 5)
+        return "متن پیام را کامل بنویسید.";
     }
     if (activeTab === "report") {
       if (!report.mediaTitle.trim()) return "نام فیلم یا سریال را وارد کنید.";
@@ -189,7 +213,12 @@ export default function SupportPage() {
     if (activeTab === "request") {
       if (!requestForm.title.trim()) return "نام فیلم یا سریال درخواستی را وارد کنید.";
     }
-    const email = activeTab === "general" ? general.email : activeTab === "report" ? report.email : requestForm.email;
+    const email =
+      activeTab === "general"
+        ? general.email
+        : activeTab === "report"
+          ? report.email
+          : requestForm.email;
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return "ایمیل واردشده معتبر نیست.";
     return "";
   };
@@ -204,7 +233,7 @@ export default function SupportPage() {
     setError("");
     setSending(true);
     try {
-      await api.post("/support/messages/", buildPayload());
+      await sendSupportMessage(buildPayload());
       setSent(true);
       setGeneral({ name: "", email: "", subject: "", message: "" });
       setReport({ name: "", email: "", mediaTitle: "", quality: "", issue: "" });
@@ -216,7 +245,11 @@ export default function SupportPage() {
       } else {
         const data = err?.response?.data;
         const first = data && typeof data === "object" ? Object.values(data).flat?.()[0] : null;
-        setError(first ? String(first) : "ارسال پیام ناموفق بود. لطفاً دوباره تلاش کنید یا از تلگرام/ایمیل استفاده کنید.");
+        setError(
+          first
+            ? String(first)
+            : "ارسال پیام ناموفق بود. لطفاً دوباره تلاش کنید یا از تلگرام/ایمیل استفاده کنید."
+        );
       }
     } finally {
       setSending(false);
@@ -226,16 +259,33 @@ export default function SupportPage() {
   const contactRow = (values, onChange) => (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field label="نام شما" icon={User} optional>
-        <input name="name" value={values.name} onChange={onChange} placeholder="مثلاً جواد احمدی" className={inputCls} />
+        <input
+          name="name"
+          value={values.name}
+          onChange={onChange}
+          placeholder="مثلاً جواد احمدی"
+          className={inputCls}
+        />
       </Field>
       <Field label="ایمیل (برای پاسخ)" icon={Mail} optional>
-        <input type="email" name="email" value={values.email} onChange={onChange} placeholder="example@email.com" dir="ltr" className={`${inputCls} text-left`} />
+        <input
+          type="email"
+          name="email"
+          value={values.email}
+          onChange={onChange}
+          placeholder="example@email.com"
+          dir="ltr"
+          className={`${inputCls} text-left`}
+        />
       </Field>
     </div>
   );
 
   return (
-    <div dir="rtl" className="relative min-h-screen overflow-hidden bg-[#08040d] px-4 py-6 sm:px-6 sm:py-8 md:px-8">
+    <div
+      dir="rtl"
+      className="relative min-h-screen overflow-hidden bg-[#08040d] px-4 py-6 sm:px-6 sm:py-8 md:px-8"
+    >
       <SideImage showOther={false} showMinions={false} />
 
       {/* هاله‌های نوری پس‌زمینه */}
@@ -251,7 +301,9 @@ export default function SupportPage() {
           <div className="pointer-events-none absolute -bottom-20 -right-10 h-56 w-56 rounded-full bg-purple-600/15 blur-3xl" />
 
           <div className="relative mx-auto max-w-3xl text-center">
-            <div className={`mx-auto mb-5 grid h-16 w-16 place-items-center rounded-3xl ${BRAND} text-white shadow-[0_18px_50px_rgba(225,29,72,0.35)]`}>
+            <div
+              className={`mx-auto mb-5 grid h-16 w-16 place-items-center rounded-3xl ${BRAND} text-white shadow-[0_18px_50px_rgba(225,29,72,0.35)]`}
+            >
               <HeartHandshake className="h-8 w-8" />
             </div>
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-300">
@@ -266,8 +318,8 @@ export default function SupportPage() {
               <span className={`${BRAND} bg-clip-text text-transparent`}>مووی‌ورس</span>
             </h1>
             <p className="mx-auto mt-4 max-w-2xl text-sm leading-8 text-white/70 sm:text-base">
-              لینک خراب دیدی؟ دانلود شروع نمی‌شود؟ یا فیلمی را پیدا نمی‌کنی؟
-              از همین صفحه پیام بده؛ پیامت هم در سیستم ثبت می‌شود و هم مستقیم به دست تیم پشتیبانی می‌رسد.
+              لینک خراب دیدی؟ دانلود شروع نمی‌شود؟ یا فیلمی را پیدا نمی‌کنی؟ از همین صفحه پیام بده؛
+              پیامت هم در سیستم ثبت می‌شود و هم مستقیم به دست تیم پشتیبانی می‌رسد.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3 text-xs sm:text-sm">
@@ -299,10 +351,17 @@ export default function SupportPage() {
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h3 className="font-bold text-white">تلگرام</h3>
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-400/25">سریع‌ترین</span>
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-400/25">
+                    سریع‌ترین
+                  </span>
                 </div>
                 <p className="mt-0.5 text-xs text-white/50">هر روز از ۱۰ صبح تا ۱۲ شب</p>
-                <p dir="ltr" className="mt-1.5 truncate text-left font-semibold tracking-wide text-sky-300">@JavidSlr</p>
+                <p
+                  dir="ltr"
+                  className="mt-1.5 truncate text-left font-semibold tracking-wide text-sky-300"
+                >
+                  @JavidSlr
+                </p>
               </div>
               <Sparkles className="ms-auto h-5 w-5 shrink-0 text-sky-300/40 transition group-hover:text-sky-300" />
             </div>
@@ -318,7 +377,9 @@ export default function SupportPage() {
               </div>
               <div className="min-w-0">
                 <h3 className="font-bold text-white">ایمیل</h3>
-                <p className="mt-0.5 text-xs text-white/50">مناسب برای توضیحات کامل و پیگیری رسمی</p>
+                <p className="mt-0.5 text-xs text-white/50">
+                  مناسب برای توضیحات کامل و پیگیری رسمی
+                </p>
                 <p className="mt-1.5 truncate font-semibold text-rose-300">JMovieVerse@gmail.com</p>
               </div>
               <Sparkles className="ms-auto h-5 w-5 shrink-0 text-rose-300/40 transition group-hover:text-rose-300" />
@@ -329,7 +390,9 @@ export default function SupportPage() {
         {/* ===== فرم‌ها + نکات ===== */}
         <section className="grid gap-6 lg:grid-cols-3">
           <div className="relative overflow-hidden rounded-[2rem] border border-white/10 bg-white/[0.04] p-4 backdrop-blur-xl sm:p-6 lg:col-span-2">
-            <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${BRAND} opacity-70`} />
+            <div
+              className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${BRAND} opacity-70`}
+            />
 
             {/* تب‌ها */}
             <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-black/30 p-1.5">
@@ -337,9 +400,15 @@ export default function SupportPage() {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => { setActiveTab(tab.id); setSent(false); setError(""); }}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setSent(false);
+                    setError("");
+                  }}
                   className={`flex items-center justify-center gap-2 rounded-xl px-2 py-2.5 text-xs font-bold transition sm:text-sm ${
-                    activeTab === tab.id ? `${BRAND} text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)]` : "text-white/60 hover:bg-white/5 hover:text-white"
+                    activeTab === tab.id
+                      ? `${BRAND} text-white shadow-[0_10px_30px_rgba(225,29,72,0.3)]`
+                      : "text-white/60 hover:bg-white/5 hover:text-white"
                   }`}
                 >
                   <tab.icon className="h-4 w-4 shrink-0" />
@@ -356,8 +425,8 @@ export default function SupportPage() {
                 </span>
                 <h3 className="mt-4 text-lg font-bold text-white">پیام شما با موفقیت ثبت شد</h3>
                 <p className="mt-2 max-w-md text-sm leading-7 text-white/65">
-                  ممنون از همراهی‌تان! پیام شما برای تیم پشتیبانی ارسال شد و در سریع‌ترین زمان بررسی می‌شود.
-                  اگر ایمیل وارد کرده باشید، پاسخ را همان‌جا دریافت می‌کنید.
+                  ممنون از همراهی‌تان! پیام شما برای تیم پشتیبانی ارسال شد و در سریع‌ترین زمان بررسی
+                  می‌شود. اگر ایمیل وارد کرده باشید، پاسخ را همان‌جا دریافت می‌کنید.
                 </p>
                 <button
                   type="button"
@@ -385,17 +454,44 @@ export default function SupportPage() {
                   <>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Field label="نام و نام خانوادگی" icon={User}>
-                        <input name="name" value={general.name} onChange={bind(setGeneral)} placeholder="مثلاً جواد احمدی" className={inputCls} />
+                        <input
+                          name="name"
+                          value={general.name}
+                          onChange={bind(setGeneral)}
+                          placeholder="مثلاً جواد احمدی"
+                          className={inputCls}
+                        />
                       </Field>
                       <Field label="ایمیل" icon={Mail}>
-                        <input type="email" name="email" value={general.email} onChange={bind(setGeneral)} placeholder="example@email.com" dir="ltr" className={`${inputCls} text-left`} />
+                        <input
+                          type="email"
+                          name="email"
+                          value={general.email}
+                          onChange={bind(setGeneral)}
+                          placeholder="example@email.com"
+                          dir="ltr"
+                          className={`${inputCls} text-left`}
+                        />
                       </Field>
                     </div>
                     <Field label="موضوع" icon={MessageCircle} optional>
-                      <input name="subject" value={general.subject} onChange={bind(setGeneral)} placeholder="مثلاً مشکل در دانلود، سؤال درباره اشتراک و..." className={inputCls} />
+                      <input
+                        name="subject"
+                        value={general.subject}
+                        onChange={bind(setGeneral)}
+                        placeholder="مثلاً مشکل در دانلود، سؤال درباره اشتراک و..."
+                        className={inputCls}
+                      />
                     </Field>
                     <Field label="متن پیام" icon={Send}>
-                      <textarea name="message" value={general.message} onChange={bind(setGeneral)} rows={6} placeholder="مشکل یا درخواست خود را با جزئیات بنویسید..." className={`${inputCls} resize-none leading-7`} />
+                      <textarea
+                        name="message"
+                        value={general.message}
+                        onChange={bind(setGeneral)}
+                        rows={6}
+                        placeholder="مشکل یا درخواست خود را با جزئیات بنویسید..."
+                        className={`${inputCls} resize-none leading-7`}
+                      />
                     </Field>
                   </>
                 )}
@@ -404,13 +500,32 @@ export default function SupportPage() {
                   <>
                     {contactRow(report, bind(setReport))}
                     <Field label="نام فیلم / سریال" icon={Film}>
-                      <input name="mediaTitle" value={report.mediaTitle} onChange={bind(setReport)} placeholder="مثلاً Inception یا Breaking Bad" className={inputCls} />
+                      <input
+                        name="mediaTitle"
+                        value={report.mediaTitle}
+                        onChange={bind(setReport)}
+                        placeholder="مثلاً Inception یا Breaking Bad"
+                        className={inputCls}
+                      />
                     </Field>
                     <Field label="کیفیت / نسخه" icon={Layers} optional>
-                      <input name="quality" value={report.quality} onChange={bind(setReport)} placeholder="مثلاً 1080p BluRay x265 — اگر قسمت است: فصل و قسمت را هم بنویسید" className={inputCls} />
+                      <input
+                        name="quality"
+                        value={report.quality}
+                        onChange={bind(setReport)}
+                        placeholder="مثلاً 1080p BluRay x265 — اگر قسمت است: فصل و قسمت را هم بنویسید"
+                        className={inputCls}
+                      />
                     </Field>
                     <Field label="توضیح مشکل" icon={AlertTriangle}>
-                      <textarea name="issue" value={report.issue} onChange={bind(setReport)} rows={5} placeholder="مثلاً لینک باز نمی‌شود، فایل ناقص است، صدا ندارد، زیرنویس هماهنگ نیست و..." className={`${inputCls} resize-none leading-7`} />
+                      <textarea
+                        name="issue"
+                        value={report.issue}
+                        onChange={bind(setReport)}
+                        rows={5}
+                        placeholder="مثلاً لینک باز نمی‌شود، فایل ناقص است، صدا ندارد، زیرنویس هماهنگ نیست و..."
+                        className={`${inputCls} resize-none leading-7`}
+                      />
                     </Field>
                   </>
                 )}
@@ -419,28 +534,58 @@ export default function SupportPage() {
                   <>
                     {contactRow(requestForm, bind(setRequestForm))}
                     <Field label="نام فیلم / سریال درخواستی" icon={Film}>
-                      <input name="title" value={requestForm.title} onChange={bind(setRequestForm)} placeholder="نام فارسی یا انگلیسی اثر" className={inputCls} />
+                      <input
+                        name="title"
+                        value={requestForm.title}
+                        onChange={bind(setRequestForm)}
+                        placeholder="نام فارسی یا انگلیسی اثر"
+                        className={inputCls}
+                      />
                     </Field>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Field label="سال انتشار" icon={Calendar} optional>
-                        <input name="year" value={requestForm.year} onChange={bind(setRequestForm)} placeholder="مثلاً 2023" inputMode="numeric" className={inputCls} />
+                        <input
+                          name="year"
+                          value={requestForm.year}
+                          onChange={bind(setRequestForm)}
+                          placeholder="مثلاً 2023"
+                          inputMode="numeric"
+                          className={inputCls}
+                        />
                       </Field>
                       <Field label="نوع محتوا" icon={Layers}>
-                        <select name="type" value={requestForm.type} onChange={bind(setRequestForm)} className={`${inputCls} bg-[#17101f]`}>
+                        <select
+                          name="type"
+                          value={requestForm.type}
+                          onChange={bind(setRequestForm)}
+                          className={`${inputCls} bg-[#17101f]`}
+                        >
                           {TYPE_OPTIONS.map((t) => (
-                            <option key={t.value} value={t.value}>{t.label}</option>
+                            <option key={t.value} value={t.value}>
+                              {t.label}
+                            </option>
                           ))}
                         </select>
                       </Field>
                     </div>
                     <Field label="توضیحات تکمیلی" icon={MessageCircle} optional>
-                      <textarea name="note" value={requestForm.note} onChange={bind(setRequestForm)} rows={4} placeholder="اگر نسخه، کیفیت، دوبله یا زیرنویس خاصی مدنظر دارید اینجا بنویسید..." className={`${inputCls} resize-none leading-7`} />
+                      <textarea
+                        name="note"
+                        value={requestForm.note}
+                        onChange={bind(setRequestForm)}
+                        rows={4}
+                        placeholder="اگر نسخه، کیفیت، دوبله یا زیرنویس خاصی مدنظر دارید اینجا بنویسید..."
+                        className={`${inputCls} resize-none leading-7`}
+                      />
                     </Field>
                   </>
                 )}
 
                 {error && (
-                  <div role="alert" className="flex items-start gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+                  >
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                     {error}
                   </div>
@@ -451,7 +596,11 @@ export default function SupportPage() {
                   disabled={sending}
                   className={`flex w-full items-center justify-center gap-2 rounded-2xl ${BRAND} px-5 py-3.5 text-sm font-bold text-white shadow-[0_16px_40px_rgba(225,29,72,0.3)] transition hover:opacity-90 hover:shadow-[0_16px_50px_rgba(225,29,72,0.45)] active:scale-[0.99] disabled:cursor-wait disabled:opacity-60`}
                 >
-                  {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                  {sending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Send className="h-4 w-4" />
+                  )}
                   {sending
                     ? "در حال ارسال..."
                     : activeTab === "report"
@@ -475,9 +624,22 @@ export default function SupportPage() {
                 اولویت بررسی پیام‌ها
               </h3>
               <ul className="space-y-2 text-sm text-white/70">
-                {["گزارش لینک خراب", "مشکل دانلود و پخش", "درخواست فیلم / سریال", "مشکلات حساب کاربری", "سایر سؤال‌ها"].map((t, i) => (
-                  <li key={t} className="flex items-center gap-2.5 rounded-2xl bg-white/[0.03] px-3.5 py-2.5">
-                    <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[11px] font-bold text-white ${BRAND}`}>{i + 1}</span>
+                {[
+                  "گزارش لینک خراب",
+                  "مشکل دانلود و پخش",
+                  "درخواست فیلم / سریال",
+                  "مشکلات حساب کاربری",
+                  "سایر سؤال‌ها",
+                ].map((t, i) => (
+                  <li
+                    key={t}
+                    className="flex items-center gap-2.5 rounded-2xl bg-white/[0.03] px-3.5 py-2.5"
+                  >
+                    <span
+                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[11px] font-bold text-white ${BRAND}`}
+                    >
+                      {i + 1}
+                    </span>
                     {t}
                   </li>
                 ))}
@@ -490,9 +652,16 @@ export default function SupportPage() {
                 برای پاسخ سریع‌تر
               </h3>
               <div className="space-y-2 text-sm leading-7 text-white/70">
-                <p className="rounded-2xl bg-black/25 px-3.5 py-2.5">برای هر مشکل فقط <b className="text-white">یک پیام</b> بفرستید؛ ارسال تکراری بررسی را کندتر می‌کند.</p>
-                <p className="rounded-2xl bg-black/25 px-3.5 py-2.5">نام اثر، <b className="text-white">فصل و قسمت</b> و کیفیت را دقیق بنویسید.</p>
-                <p className="rounded-2xl bg-black/25 px-3.5 py-2.5">متن خطا یا توضیح دقیق مشکل، نصف راه حل است.</p>
+                <p className="rounded-2xl bg-black/25 px-3.5 py-2.5">
+                  برای هر مشکل فقط <b className="text-white">یک پیام</b> بفرستید؛ ارسال تکراری بررسی
+                  را کندتر می‌کند.
+                </p>
+                <p className="rounded-2xl bg-black/25 px-3.5 py-2.5">
+                  نام اثر، <b className="text-white">فصل و قسمت</b> و کیفیت را دقیق بنویسید.
+                </p>
+                <p className="rounded-2xl bg-black/25 px-3.5 py-2.5">
+                  متن خطا یا توضیح دقیق مشکل، نصف راه حل است.
+                </p>
               </div>
             </div>
 
@@ -502,7 +671,8 @@ export default function SupportPage() {
                 عجله دارید؟
               </h3>
               <p className="text-sm leading-7 text-white/65">
-                برای مشکل‌های فوری، تلگرام سریع‌ترین راه است؛ معمولاً در ساعت‌های پاسخ‌گویی زودتر جواب می‌گیرید.
+                برای مشکل‌های فوری، تلگرام سریع‌ترین راه است؛ معمولاً در ساعت‌های پاسخ‌گویی زودتر
+                جواب می‌گیرید.
               </p>
               <a
                 href="https://t.me/javidslr"
@@ -519,12 +689,16 @@ export default function SupportPage() {
         {/* ===== FAQ ===== */}
         <section className="mt-10">
           <div className="mb-5 flex items-center gap-3">
-            <div className={`grid h-11 w-11 place-items-center rounded-2xl ${BRAND} text-white shadow-[0_12px_30px_rgba(225,29,72,0.3)]`}>
+            <div
+              className={`grid h-11 w-11 place-items-center rounded-2xl ${BRAND} text-white shadow-[0_12px_30px_rgba(225,29,72,0.3)]`}
+            >
               <HelpCircle className="h-5 w-5" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-white sm:text-xl">سوالات متداول</h2>
-              <p className="mt-0.5 text-sm text-white/55">شاید پاسخ سؤالتان همین‌جا باشد و نیازی به ارسال پیام نباشد.</p>
+              <p className="mt-0.5 text-sm text-white/55">
+                شاید پاسخ سؤالتان همین‌جا باشد و نیازی به ارسال پیام نباشد.
+              </p>
             </div>
           </div>
           <div className="space-y-3">

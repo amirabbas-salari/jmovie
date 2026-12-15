@@ -7,6 +7,10 @@
     "dev": "vite",
     "build": "vite build && node scripts/generate-sitemap.mjs",
     "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\" \"*.{js,json}\"",
+    "format:check": "prettier --check \"src/**/*.{js,jsx,css}\" \"*.{js,json}\"",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -16,7 +20,6 @@
     "react-dom": "^19.2.5",
     "react-icons": "^5.6.0",
     "react-markdown": "^10.1.0",
-    "react-redux": "^9.2.0",
     "react-router-dom": "^7.14.1",
     "remark-gfm": "^4.0.1",
     "vazirmatn": "^33.0.3",
@@ -24,6 +27,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
@@ -32,8 +38,11 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.5.0",
+    "jsdom": "^31.3.0",
     "postcss": "^8.5.10",
+    "prettier": "^3.10.3",
     "tailwindcss": "^3.4.4",
-    "vite": "^8.0.9"
+    "vite": "^8.0.9",
+    "vitest": "^5.1.2"
   }
 }

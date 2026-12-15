@@ -12,18 +12,20 @@ export default function AboutSection({ title = "", description = "" }) {
     <section dir="rtl" className="px-8 py-14 sm:px-14 lg:px-20">
       <div className="mx-auto max-w-5xl">
         {/* خط تزئینی هماهنگ با هیرو */}
-        <div className="mb-5 h-1 w-12 rounded-full bg-gradient-to-l
-          from-rose-500 to-[#9333ea] shadow-[0_0_12px_[#9333ea]]" />
+        <div
+          className="mb-5 h-1 w-12 rounded-full bg-gradient-to-l
+          from-rose-500 to-[#9333ea] shadow-[0_0_12px_[#9333ea]]"
+        />
 
-        <h2 className="mb-6 bg-gradient-to-l from-white to-white/40
+        <h2
+          className="mb-6 bg-gradient-to-l from-white to-white/40
           bg-clip-text text-3xl font-black tracking-tight
-          text-transparent sm:text-4xl">
+          text-transparent sm:text-4xl"
+        >
           درباره {title}
         </h2>
 
-        <p className="max-w-4xl text-base leading-loose text-white/70 sm:text-lg">
-          {text}
-        </p>
+        <p className="max-w-4xl text-base leading-loose text-white/70 sm:text-lg">{text}</p>
 
         {isLong && (
           <button

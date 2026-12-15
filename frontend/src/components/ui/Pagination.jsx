@@ -9,11 +9,7 @@ const Pagination = ({ page = 1, totalPages = 1, onChange }) => {
   const goToPage = (newPage) => {
     const target = Number(newPage);
 
-    if (
-      target < 1 ||
-      target > lastPage ||
-      target === currentPage
-    ) {
+    if (target < 1 || target > lastPage || target === currentPage) {
       return;
     }
 
@@ -53,10 +49,7 @@ const Pagination = ({ page = 1, totalPages = 1, onChange }) => {
   }
 
   return (
-    <div
-      dir="rtl"
-      className="mt-12 flex flex-wrap items-center justify-center gap-2"
-    >
+    <div dir="rtl" className="mt-12 flex flex-wrap items-center justify-center gap-2">
       {/* Next */}
       <button
         onClick={() => goToPage(currentPage + 1)}
@@ -75,10 +68,7 @@ const Pagination = ({ page = 1, totalPages = 1, onChange }) => {
       {/* Pages */}
       {pages.map((item, index) =>
         item === "..." ? (
-          <span
-            key={`dots-${index}`}
-            className="px-2 text-zinc-500"
-          >
+          <span key={`dots-${index}`} className="px-2 text-zinc-500">
             ...
           </span>
         ) : (

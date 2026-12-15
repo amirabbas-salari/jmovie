@@ -41,10 +41,7 @@ const maskStyle = {
   maskRepeat: "no-repeat",
 };
 
-function MediaCard({
-  media,
-  type = "movie",
-}) {
+function MediaCard({ media, type = "movie" }) {
   const navigate = useNavigate();
 
   // برای موبایل
@@ -86,9 +83,7 @@ function MediaCard({
     </span>
   );
 
-  const description =
-    media.description?.trim() ||
-    "خلاصه‌ای برای این اثر ثبت نشده است.";
+  const description = media.description?.trim() || "خلاصه‌ای برای این اثر ثبت نشده است.";
   return (
     <article
       dir="rtl"
@@ -188,11 +183,7 @@ function MediaCard({
             transition-opacity
             duration-300
 
-            ${
-              mobileOpen
-                ? "opacity-100"
-                : "opacity-0 group-hover:opacity-100"
-            }
+            ${mobileOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"}
           `}
         />
 
@@ -267,40 +258,30 @@ function MediaCard({
 
           {media.genres?.length > 0 && (
             <div className="mt-4 flex flex-wrap gap-1 sm:gap-1.5">
-              {media.genres
-                .slice(0, 3)
-                .map((g) => {
-                  const id =
-                    typeof g === "object"
-                      ? g.id ?? g.slug
-                      : g;
+              {media.genres.slice(0, 3).map((g) => {
+                const id = typeof g === "object" ? (g.id ?? g.slug) : g;
 
-                  const name =
-                    typeof g === "object"
-                      ? g.name
-                      : g;
+                const name = typeof g === "object" ? g.name : g;
 
-                  return (
-                    <Badge key={id}>
-                      {name}
-                    </Badge>
-                  );
-                })}
+                return <Badge key={id}>{name}</Badge>;
+              })}
             </div>
           )}
         </div>
       </div>
       {/* اطلاعات پایین کارت */}
 
-
-        <div className="px-1 pt-3">
-          <h3 className="truncate text-right text-[13px] font-bold leading-6 text-zinc-50 transition-colors group-hover:text-rose-100 sm:text-sm">
-            {media.title || media.original_title}
-          </h3>
-          <p dir="ltr" className="truncate text-left text-[11px] font-medium text-zinc-500 transition-colors group-hover:text-zinc-400">
-            {media.original_title}
-          </p>
-        </div>
+      <div className="px-1 pt-3">
+        <h3 className="truncate text-right text-[13px] font-bold leading-6 text-zinc-50 transition-colors group-hover:text-rose-100 sm:text-sm">
+          {media.title || media.original_title}
+        </h3>
+        <p
+          dir="ltr"
+          className="truncate text-left text-[11px] font-medium text-zinc-500 transition-colors group-hover:text-zinc-400"
+        >
+          {media.original_title}
+        </p>
+      </div>
 
       {/* لایه مخصوص موبایل */}
 

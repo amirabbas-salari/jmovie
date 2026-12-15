@@ -1,11 +1,7 @@
 import EpisodeCard from "./EpisodeCard";
 import EpisodeDetails from "./EpisodeDetails";
 
-const EpisodeGrid = ({
-  episodes = [],
-  selectedEpisodeId,
-  onSelectEpisode,
-}) => {
+const EpisodeGrid = ({ episodes = [], selectedEpisodeId, onSelectEpisode }) => {
   if (!episodes.length) {
     return (
       <div className="rounded-2xl bg-white/5 py-12 text-center text-zinc-500">
@@ -26,9 +22,7 @@ const EpisodeGrid = ({
   return (
     <div className="space-y-6">
       {rows.map((row, rowIndex) => {
-        const selectedEpisode = row.find(
-          (ep) => ep.id === selectedEpisodeId
-        );
+        const selectedEpisode = row.find((ep) => ep.id === selectedEpisodeId);
 
         return (
           <div key={rowIndex} className="space-y-4">
@@ -54,11 +48,7 @@ const EpisodeGrid = ({
 
             {/* Detail */}
 
-            {selectedEpisode && (
-              <EpisodeDetails
-                episode={selectedEpisode}
-              />
-            )}
+            {selectedEpisode && <EpisodeDetails episode={selectedEpisode} />}
           </div>
         );
       })}

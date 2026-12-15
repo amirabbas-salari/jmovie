@@ -1,21 +1,9 @@
-import {
-  Film,
-  FolderOpen,
-  ArrowLeft,
-} from "lucide-react";
+import { Film, FolderOpen, ArrowLeft } from "lucide-react";
 
-
-export default function CollectionHero({
-  collection,
-  featured = false,
-  onClick,
-}) {
-
+export default function CollectionHero({ collection, featured = false, onClick }) {
   if (!collection) return null;
 
-
   return (
-
     <section
       className="
         group
@@ -28,19 +16,12 @@ export default function CollectionHero({
         backdrop-blur-xl
       "
     >
-
-
       {/* Backdrop */}
 
       <div className="absolute inset-0">
-
         {(collection.backdrop_url || collection.poster_url) && (
-
           <img
-            src={
-              collection.backdrop_url ||
-              collection.poster_url
-            }
+            src={collection.backdrop_url || collection.poster_url}
             alt=""
             className="
               h-full
@@ -48,9 +29,7 @@ export default function CollectionHero({
               object-cover
             "
           />
-
         )}
-
 
         <div
           className="
@@ -63,7 +42,6 @@ export default function CollectionHero({
           "
         />
 
-
         <div
           className="
             absolute
@@ -74,10 +52,7 @@ export default function CollectionHero({
             to-transparent
           "
         />
-
       </div>
-
-
 
       <div
         className="
@@ -94,7 +69,6 @@ export default function CollectionHero({
           lg:grid-cols-[0.2fr_0.8fr]
         "
       >
-
         {/* Poster */}
 
         <div
@@ -106,9 +80,7 @@ export default function CollectionHero({
             lg:flex
           "
         >
-
           {collection.poster_url && (
-
             <img
               src={collection.poster_url}
               alt={collection.title}
@@ -124,15 +96,11 @@ export default function CollectionHero({
                 group-hover:-translate-y-2
               "
             />
-
           )}
-
         </div>
 
-
-
         {/* Content */}
-        
+
         <div
           className="
             flex
@@ -140,8 +108,6 @@ export default function CollectionHero({
             justify-center
           "
         >
-
-
           <div
             className="
               mb-4
@@ -158,15 +124,8 @@ export default function CollectionHero({
               text-fuchsia-300
             "
           >
-
-            {featured
-              ? "کالکشن ویژه"
-              : "اطلاعات کالکشن"
-            }
-
+            {featured ? "کالکشن ویژه" : "اطلاعات کالکشن"}
           </div>
-
-
 
           <h1
             className="
@@ -180,10 +139,7 @@ export default function CollectionHero({
             {collection.title}
           </h1>
 
-
-
           {collection.description && (
-
             <p
               className="
                 mt-5
@@ -194,10 +150,7 @@ export default function CollectionHero({
             >
               {collection.description}
             </p>
-
           )}
-
-
 
           <div
             className="
@@ -208,7 +161,6 @@ export default function CollectionHero({
               text-zinc-300
             "
           >
-
             <div
               className="
                 flex
@@ -216,22 +168,10 @@ export default function CollectionHero({
                 gap-2
               "
             >
-
-              <Film
-                size={20}
-                className="text-fuchsia-400"
-              />
-
-              {collection.items_count ??
-                collection.items?.length ??
-                0
-              }
-
+              <Film size={20} className="text-fuchsia-400" />
+              {collection.items_count ?? collection.items?.length ?? 0}
               فیلم
-
             </div>
-
-
 
             <div
               className="
@@ -240,25 +180,13 @@ export default function CollectionHero({
                 gap-2
               "
             >
-
-              <FolderOpen
-                size={20}
-                className="text-fuchsia-400"
-              />
-
+              <FolderOpen size={20} className="text-fuchsia-400" />
               Collection
-
             </div>
-
-
           </div>
 
-
-
           {featured && (
-
             <button
-
               onClick={onClick}
 
               className="
@@ -280,27 +208,12 @@ export default function CollectionHero({
                 hover:scale-105
               "
             >
-
               مشاهده کالکشن
-
-              <ArrowLeft size={20}/>
-
+              <ArrowLeft size={20} />
             </button>
-
           )}
-
-
-
         </div>
-
-
-
-
-
       </div>
-
-
     </section>
-
   );
 }

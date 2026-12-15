@@ -3,7 +3,7 @@ import { LifeBuoy, Loader2, Lock, LogIn, User } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login } from "../../services/authService";
 import { saveTokens } from "../../utils/token";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import login_image from "../../assets/login-1.jpg";
 import { useSeo } from "../../seo/useSeo";
 import AuthShell, { GeneralError, PasswordField, TextField } from "./authShared";
@@ -12,7 +12,8 @@ import { BRAND, parseApiErrors } from "./authUtils";
 function Login() {
   useSeo({
     title: "ورود به حساب کاربری | مووی‌ورس",
-    description: "وارد حساب مووی‌ورس شوید؛ دانلود در مووی‌ورس کاملاً رایگان است و فقط به ورود نیاز دارد — بدون خرید اشتراک.",
+    description:
+      "وارد حساب مووی‌ورس شوید؛ دانلود در مووی‌ورس کاملاً رایگان است و فقط به ورود نیاز دارد — بدون خرید اشتراک.",
     path: "/login",
     noindex: true,
   });
@@ -104,11 +105,17 @@ function Login() {
         />
 
         <div className="flex items-center justify-between text-sm">
-          <Link to="/support" className="inline-flex items-center gap-1.5 text-white/60 transition hover:text-white">
+          <Link
+            to="/support"
+            className="inline-flex items-center gap-1.5 text-white/60 transition hover:text-white"
+          >
             <LifeBuoy className="h-4 w-4" />
             رمز عبورم را فراموش کرده‌ام
           </Link>
-          <Link to="/register" className="font-semibold text-rose-300 transition hover:text-rose-200">
+          <Link
+            to="/register"
+            className="font-semibold text-rose-300 transition hover:text-rose-200"
+          >
             حساب ندارم؛ ثبت‌نام
           </Link>
         </div>
@@ -118,7 +125,11 @@ function Login() {
           disabled={submitting}
           className={`flex w-full items-center justify-center gap-2 rounded-2xl ${BRAND} px-5 py-3.5 text-sm font-bold text-white shadow-[0_16px_40px_rgba(225,29,72,0.3)] transition hover:opacity-90 active:scale-[0.99] disabled:cursor-wait disabled:opacity-60`}
         >
-          {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
+          {submitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <LogIn className="h-4 w-4" />
+          )}
           {submitting ? "در حال بررسی..." : "ورود به حساب"}
         </button>
 
