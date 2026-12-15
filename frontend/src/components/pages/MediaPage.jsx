@@ -55,26 +55,31 @@ export default function MediaPage({
   });
 
   return (
-    <div
-      dir="rtl"
-      className="min-h-screen px-4 py-6 sm:px-6 sm:py-8 md:px-8"
-    >
-      <SideImage showOther={false} showMinions={false}/>
+    <div dir="rtl" className="min-h-screen px-4 py-6 sm:px-6 sm:py-8 md:px-8">
+      <SideImage showOther={false} showMinions={false} />
 
       {/* هاله‌های نوری */}
       <div className="pointer-events-none fixed -right-20 -top-20 h-60 w-60 rounded-full bg-fuchsia-600/[0.13] blur-3xl sm:-right-40 sm:-top-40 sm:h-96 sm:w-96" />
 
       <div className="pointer-events-none fixed -left-20 top-20 h-60 w-60 rounded-full bg-rose-600/[0.12] blur-3xl sm:-left-40 sm:top-40 sm:h-96 sm:w-96" />
 
-      <div
-        className="relative mx-auto mt-20 max-w-[1500px] sm:mt-24 md:mt-28"
-      >
+      <div className="relative mx-auto mt-20 max-w-[1500px] sm:mt-24 md:mt-28">
         <header className="mb-7 text-center sm:mb-10">
           <p className="section-eyebrow mb-2">
             {type === "series" ? "آرشیو سریال‌ها" : "آرشیو فیلم‌ها"}
           </p>
           <h1 className="text-3xl font-black text-white sm:text-5xl">
-            {title === "فیلم‌ها" ? <>فیلم‌های <span className="text-gradient">مووی‌ورس</span></> : title === "سریال‌ها" ? <>سریال‌های <span className="text-gradient">مووی‌ورس</span></> : title}
+            {title === "فیلم‌ها" ? (
+              <>
+                فیلم‌های <span className="text-gradient">مووی‌ورس</span>
+              </>
+            ) : title === "سریال‌ها" ? (
+              <>
+                سریال‌های <span className="text-gradient">مووی‌ورس</span>
+              </>
+            ) : (
+              title
+            )}
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-zinc-400">
             {pagination?.count
@@ -83,12 +88,7 @@ export default function MediaPage({
           </p>
         </header>
 
-        {/* //TODO */}
-        <AdvanceSearch
-          type="movies"
-          filters={filters}
-          onChange={update}
-        />
+        <AdvanceSearch type={type} filters={filters} onChange={update} onApply={update} />
 
         {error && (
           <p className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
@@ -116,25 +116,14 @@ export default function MediaPage({
         ) : (
           <div className="mt-8 justify-items-center grid grid-cols-2 gap-3 sm:mt-10 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 md lg:grid-cols-5 xl:grid-cols-6">
             {media.map((item) => (
-              <MediaCard
-                key={item.slug}
-                media={item}
-                type={type}
-              />
+              <MediaCard key={item.slug} media={item} type={type} />
             ))}
-
           </div>
+        )}
 
-        )}
-        
         {!loading && media.length > 0 && (
-            <Pagination
-                page={page}
-                totalPages={pagination.totalPages}
-                onChange={setPage}
-            />
+          <Pagination page={page} totalPages={pagination.totalPages} onChange={setPage} />
         )}
-        
       </div>
     </div>
   );

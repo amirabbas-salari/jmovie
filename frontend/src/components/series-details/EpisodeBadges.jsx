@@ -1,14 +1,8 @@
-import {
-  Calendar,
-  Clock,
-  Star,
-  Users,
-} from "lucide-react";
+import { Calendar, Clock, Star, Users } from "lucide-react";
 
 const EpisodeBadges = ({ episode }) => {
   return (
     <div className="flex flex-wrap gap-2">
-
       {episode.vote_average && (
         <div
           className="
@@ -23,10 +17,7 @@ const EpisodeBadges = ({ episode }) => {
             text-yellow-400
           "
         >
-          <Star
-            size={14}
-            fill="currentColor"
-          />
+          <Star size={14} fill="currentColor" />
 
           <span>{episode.vote_average}</span>
 
@@ -34,12 +25,9 @@ const EpisodeBadges = ({ episode }) => {
             <>
               <span className="text-yellow-600">•</span>
 
-              <span className="text-yellow-300">
-                {episode.vote_count}
-              </span>
+              <span className="text-yellow-300">{episode.vote_count}</span>
             </>
           )}
-
         </div>
       )}
 
@@ -58,7 +46,6 @@ const EpisodeBadges = ({ episode }) => {
           "
         >
           <Clock size={14} />
-
           {episode.runtime} دقیقه
         </div>
       )}
@@ -98,11 +85,9 @@ const EpisodeBadges = ({ episode }) => {
           "
         >
           <Users size={14} />
-
           {episode.vote_count} رأی
         </div>
       )}
-
     </div>
   );
 };

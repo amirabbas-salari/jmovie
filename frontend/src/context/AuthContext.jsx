@@ -1,48 +1,65 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react"
-import api from "../services/api"
-import { clearTokens, getAccessToken } from "../utils/token"
+import { useCallback, useEffect, useState } from "react";
+import { AuthContext } from "./contexts";
+import { clearApiCache } from "../services/api";
+import { logout as logoutRequest } from "../services/authService";
+import { getCurrentUser } from "../services/userService";
+import { clearTokens, getAccessToken, getRefreshToken } from "../utils/token";
 
-// 1. کاننکست را اکسپورت نکنید (فقط داخل همین فایل بماند)
-const AuthContext = createContext(null)
-
-// 2. تعریف کامپوننت پرووایدر
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(() => Boolean(getAccessToken()));
 
-  // استفاده از useCallback برای جلوگیری از رندرهای بی مورد
   const fetchUser = useCallback(async () => {
     try {
-      const token = getAccessToken()
+      const token = getAccessToken();
       if (!token) {
-        setUser(null)
-        setLoading(false)
-        return
+        setUser(null);
+        setLoading(false);
+        return;
       }
 
-      const { data } = await api.get("/accounts/profile/")
-      setUser(data)
+      const data = await getCurrentUser();
+      setUser(data);
     } catch (error) {
-      console.error("Auth Error:", error)
-      // اگر توکن منقضی شده بود یا مشکلی داشت
+      console.error("Auth Error:", error);
       if (error.response?.status === 401) {
-        clearTokens()
-        setUser(null)
+        clearTokens();
+        setUser(null);
       }
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [])
+  }, []);
 
   useEffect(() => {
-    fetchUser()
-  }, [fetchUser])
+    if (!getAccessToken()) return undefined;
+    let alive = true;
+    getCurrentUser()
+      .then((data) => {
+        if (alive) setUser(data);
+      })
+      .catch((error) => {
+        console.error("Auth Error:", error);
+        if (alive && error.response?.status === 401) {
+          clearTokens();
+          setUser(null);
+        }
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
-  const logout = () => {
-    clearTokens()
-    setUser(null)
-    window.location.href = "/login"
-  }
+  const logout = useCallback(async () => {
+    const refresh = getRefreshToken();
+    await logoutRequest(refresh);
+    clearTokens();
+    clearApiCache();
+    setUser(null);
+  }, []);
 
   const value = {
     user,
@@ -51,16 +68,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     refreshUser: fetchUser,
     setUser,
-  }
+  };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-// 3. تعریف هوک (اسم هوک حتماً با use شروع شود)
-export const useAuth = () => {
-  const context = useContext(AuthContext)
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider")
-  }
-  return context
-}
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+};

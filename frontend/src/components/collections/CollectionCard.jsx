@@ -1,33 +1,17 @@
-import { useNavigate, Link } from "react-router-dom";
-import {
-  ArrowLeft,
-  Clapperboard,
-  Calendar,
-  Star,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Clapperboard } from "lucide-react";
+import { posterImage, posterSrcSet, tmdbImage } from "../../utils/image";
 
 export default function CollectionCard({ collection }) {
-  const navigate = useNavigate();
-
-const leftPoster =
-  collection.items_preview?.[0]?.media?.poster_url
-  // collection.poster_url;
-
-const centerPoster =
-collection.poster_url ||
-  collection.items_preview?.[2]?.media?.poster_url ||
-  collection.items_preview?.[0]?.media?.poster_url
-
-const rightPoster =
-  collection.items_preview?.[1]?.media?.poster_url
-  // collection.poster_url;
-
+  const leftPoster = collection.items_preview?.[0]?.media?.poster_url;
+  const centerPoster =
+    collection.poster_url ||
+    collection.items_preview?.[2]?.media?.poster_url ||
+    collection.items_preview?.[0]?.media?.poster_url;
+  const rightPoster = collection.items_preview?.[1]?.media?.poster_url;
   const backdrop = collection.backdrop_url || centerPoster || leftPoster;
 
-    const collectionUrl = collection?.slug
-      ? `/collection/${collection.slug}`
-      : "/collection";
-
+  const collectionUrl = collection?.slug ? `/collection/${collection.slug}` : "/collection";
 
   return (
     <Link
@@ -59,10 +43,9 @@ const rightPoster =
       {/* ---------------- Posters ---------------- */}
 
       <div className="relative flex h-72 items-center justify-center overflow-hidden">
-
         {/* Background Blur */}
         <img
-          src={backdrop}
+          src={tmdbImage(backdrop, "w780")}
           loading="lazy"
           decoding="async"
           alt=""
@@ -82,7 +65,11 @@ const rightPoster =
 
         {/* Left Poster */}
         <img
-          src={leftPoster}
+          src={posterImage(leftPoster)}
+          srcSet={posterSrcSet(leftPoster)}
+          sizes="128px"
+          width={128}
+          height={192}
           loading="lazy"
           decoding="async"
           alt=""
@@ -105,7 +92,11 @@ const rightPoster =
         {/* Center */}
 
         <img
-          src={centerPoster}
+          src={posterImage(centerPoster)}
+          srcSet={posterSrcSet(centerPoster)}
+          sizes="144px"
+          width={144}
+          height={224}
           loading="lazy"
           decoding="async"
           alt={collection.title}
@@ -126,7 +117,11 @@ const rightPoster =
         {/* Right */}
 
         <img
-          src={rightPoster}
+          src={posterImage(rightPoster)}
+          srcSet={posterSrcSet(rightPoster)}
+          sizes="128px"
+          width={128}
+          height={192}
           loading="lazy"
           decoding="async"
           alt=""
@@ -150,44 +145,30 @@ const rightPoster =
       {/* ---------------- Body ---------------- */}
 
       <div className="relative space-y-5 p-6">
-
         <div dir="ltr" className="text-center">
-
           <div className="flex justify-between items-center">
             <h2 className="text-left line-clamp-2 text-xl font-bold text-white">
               {collection.title}
             </h2>
             <div className="w-20 gap-3 text-center rounded-xl border border-white/10 bg-black/20 p-3">
+              <Clapperboard className=" mx-auto mb-2 text-fuchsia-400" size={18} />
 
-              <Clapperboard
-                className=" mx-auto mb-2 text-fuchsia-400"
-                size={18}
-              />
+              <div className="text-sm font-bold text-white">{collection.items_count}</div>
 
-              <div className="text-sm font-bold text-white">
-                {collection.items_count}
-              </div>
-
-              <div className="mt-1 text-[11px] text-zinc-500">
-                اثر
-              </div>
-
-            </div> 
-
+              <div className="mt-1 text-[11px] text-zinc-500">اثر</div>
+            </div>
           </div>
 
           <p className="mt-2 line-clamp-2 text-sm leading-7 text-zinc-400">
             {collection.description}
           </p>
-
-
         </div>
 
         {/* Stats */}
 
         {/* <div className="grid grid-cols-3 gap-3 text-center"> */}
 
-          {/* <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+        {/* <div className="rounded-xl border border-white/10 bg-black/20 p-3">
 
             <Calendar
               className="mx-auto mb-2 text-fuchsia-400"
@@ -267,15 +248,19 @@ const rightPoster =
 
         </button> */}
 
-        <div className="flex items-center justify-between border-t border-white/[0.07] pt-4" dir="rtl">
+        <div
+          className="flex items-center justify-between border-t border-white/[0.07] pt-4"
+          dir="rtl"
+        >
           <span className="text-sm font-bold text-zinc-100">مشاهده مجموعه</span>
           <span className="icon-btn h-9 w-9 group-hover:border-rose-300/50 group-hover:bg-rose-500/20">
-            <ArrowLeft size={17} className="transition-transform duration-300 group-hover:-translate-x-0.5" />
+            <ArrowLeft
+              size={17}
+              className="transition-transform duration-300 group-hover:-translate-x-0.5"
+            />
           </span>
         </div>
-
       </div>
-
     </Link>
   );
 }

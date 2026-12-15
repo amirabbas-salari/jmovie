@@ -1,4 +1,4 @@
-import api from "../../services/api"
+import api from "../../services/api";
 
 // ---------------------------------------------------------------------------
 // کمکی‌ها
@@ -7,38 +7,40 @@ import api from "../../services/api"
 // index.html را برمی‌گرداند؛ آن را به‌عنوان «لیست خالی» نشان نده.
 export const ensureJson = (data) => {
   if (typeof data === "string") {
-    throw new Error("پاسخ سرور معتبر نیست — احتمالاً VITE_API_BASE_URL در بیلد فرانت تنظیم نشده است.")
+    throw new Error(
+      "پاسخ سرور معتبر نیست — احتمالاً VITE_API_BASE_URL در بیلد فرانت تنظیم نشده است."
+    );
   }
-  return data
-}
+  return data;
+};
 
 export const normalizeList = (data) => {
-  ensureJson(data)
-  if (Array.isArray(data)) return { items: data, total: data.length, pages: 1 }
+  ensureJson(data);
+  if (Array.isArray(data)) return { items: data, total: data.length, pages: 1 };
   if (data && Array.isArray(data.results)) {
     return {
       items: data.results,
       total: data.count ?? data.results.length,
       pages: data.count ? Math.max(1, Math.ceil(data.count / (data.results.length || 24))) : 1,
-    }
+    };
   }
-  return { items: [], total: 0, pages: 1 }
-}
+  return { items: [], total: 0, pages: 1 };
+};
 
 export const getApiError = (err, fallback = "خطایی رخ داد. دوباره تلاش کنید.") => {
-  const data = err?.response?.data
-  if (!data) return fallback
-  if (typeof data === "string") return data
-  if (data.detail) return data.detail
-  const first = Object.values(data).flat?.()[0]
-  return first ? String(first) : fallback
-}
+  const data = err?.response?.data;
+  if (!data) return fallback;
+  if (typeof data === "string") return data;
+  if (data.detail) return data.detail;
+  const first = Object.values(data).flat?.()[0];
+  return first ? String(first) : fallback;
+};
 
 export const getFieldErrors = (err) => {
-  const data = err?.response?.data
-  if (data && typeof data === "object" && !data.detail) return data
-  return {}
-}
+  const data = err?.response?.data;
+  if (data && typeof data === "object" && !data.detail) return data;
+  return {};
+};
 
 // CRUD ساز عمومی برای همه‌ی منابع پنل
 const crud = (path) => ({
@@ -47,15 +49,15 @@ const crud = (path) => ({
   create: async (payload) => (await api.post(path, payload)).data,
   update: async (id, payload) => (await api.patch(`${path}${id}/`, payload)).data,
   remove: async (id) => (await api.delete(`${path}${id}/`)).data,
-})
+});
 
 // ---------------------------------------------------------------------------
 // هویت و داشبورد (تک‌درخواست به‌جای ۴ لیست کامل)
 // ---------------------------------------------------------------------------
-export const getAdminMe = async () => (await api.get("/admin/me/")).data
-export const getAdminDashboard = async () => ensureJson((await api.get("/admin/dashboard/")).data)
-export const getPermissionCatalog = async () => (await api.get("/admin/permissions/")).data
-export const tmdbLookup = async (params) => (await api.get("/admin/tmdb/lookup/", { params })).data
+export const getAdminMe = async () => (await api.get("/admin/me/")).data;
+export const getAdminDashboard = async () => ensureJson((await api.get("/admin/dashboard/")).data);
+export const getPermissionCatalog = async () => (await api.get("/admin/permissions/")).data;
+export const tmdbLookup = async (params) => (await api.get("/admin/tmdb/lookup/", { params })).data;
 
 // ---------------------------------------------------------------------------
 // منابع محتوا
@@ -66,27 +68,35 @@ export const tmdbLookup = async (params) => (await api.get("/admin/tmdb/lookup/"
 // «دکمه هیچ کاری نمی‌کند» دیده می‌شود؛ با timeout خطا واضح نمایش داده می‌شود.
 const mediaCrud = (path) => ({
   ...crud(path),
-  bulkDelete: async (ids) => (await api.post(`${path}bulk-delete/`, { ids }, { timeout: 120000 })).data,
-  withoutDownloadsCount: async () => (await api.get(`${path}without-downloads-count/`, { timeout: 120000 })).data,
-  withoutDownloads: async () => (await api.get(`${path}without-downloads/`, { timeout: 120000 })).data,
-  purgeWithoutDownloads: async () => (await api.post(`${path}purge-without-downloads/`, {}, { timeout: 300000 })).data,
+  bulkDelete: async (ids) =>
+    (await api.post(`${path}bulk-delete/`, { ids }, { timeout: 120000 })).data,
+  withoutDownloadsCount: async () =>
+    (await api.get(`${path}without-downloads-count/`, { timeout: 120000 })).data,
+  withoutDownloads: async () =>
+    (await api.get(`${path}without-downloads/`, { timeout: 120000 })).data,
+  purgeWithoutDownloads: async () =>
+    (await api.post(`${path}purge-without-downloads/`, {}, { timeout: 300000 })).data,
   // اکسپورت/ایمپورت JSON: خروجی {type, version, count, items} می‌دهد و
   // ایمپورت همان فرمت (یا لیست ساده‌ی آیتم‌ها) را می‌پذیرد.
-  exportJson: async (ids) => (await api.get(`${path}export/`, {
-    params: ids?.length ? { ids: ids.join(",") } : {},
-    timeout: 300000,
-  })).data,
-  importJson: async (payload) => (await api.post(`${path}import/`, payload, { timeout: 300000 })).data,
-})
+  exportJson: async (ids) =>
+    (
+      await api.get(`${path}export/`, {
+        params: ids?.length ? { ids: ids.join(",") } : {},
+        timeout: 300000,
+      })
+    ).data,
+  importJson: async (payload) =>
+    (await api.post(`${path}import/`, payload, { timeout: 300000 })).data,
+});
 
-export const moviesApi = mediaCrud("/admin/movies/")
-export const seriesApi = mediaCrud("/admin/series/")
-export const seasonsApi = crud("/admin/seasons/")
-export const episodesApi = crud("/admin/episodes/")
-export const peopleApi = crud("/admin/people/")
-export const genresApi = crud("/admin/genres/")
-export const collectionsApi = crud("/admin/collections/")
-export const collectionItemsApi = crud("/admin/collection-items/")
+export const moviesApi = mediaCrud("/admin/movies/");
+export const seriesApi = mediaCrud("/admin/series/");
+export const seasonsApi = crud("/admin/seasons/");
+export const episodesApi = crud("/admin/episodes/");
+export const peopleApi = crud("/admin/people/");
+export const genresApi = crud("/admin/genres/");
+export const collectionsApi = crud("/admin/collections/");
+export const collectionItemsApi = crud("/admin/collection-items/");
 export const downloadsApi = {
   ...crud("/admin/downloads/"),
   // حذف همه‌ی ردیف‌هایی که دقیقاً یک آدرس مشخص دارند (مثلاً لینک خراب/تکراری)
@@ -94,20 +104,20 @@ export const downloadsApi = {
   // لینک‌های یتیم: دانلودهایی که هدفشان (فیلم/قسمت/...) حذف شده است
   orphansCount: async () => (await api.get("/admin/downloads/orphans-count/")).data,
   purgeOrphans: async () => (await api.post("/admin/downloads/purge-orphans/", {})).data,
-}
+};
 export const commentsApi = {
   ...crud("/admin/comments/"),
   approve: async (id) => (await api.post(`/admin/comments/${id}/approve/`)).data,
   reject: async (id) => (await api.post(`/admin/comments/${id}/reject/`)).data,
-}
+};
 export const usersApi = {
   ...crud("/admin/users/"),
   toggleActive: async (id) => (await api.post(`/admin/users/${id}/toggle_active/`)).data,
   assignRoles: async (id, roleIds) =>
     (await api.post(`/admin/users/${id}/assign_roles/`, { role_ids: roleIds })).data,
-}
-export const rolesApi = crud("/admin/roles/")
-export const auditLogsApi = crud("/admin/audit-logs/")
+};
+export const rolesApi = crud("/admin/roles/");
+export const auditLogsApi = crud("/admin/audit-logs/");
 
 // ایجنت محتوا (آوردن خودکار فیلم/سریال از TMDB)
 export const agentApi = {
@@ -120,10 +130,10 @@ export const agentApi = {
   bulk: async (ids, action) => (await api.post("/agent/drafts/bulk/", { ids, action })).data,
   fetchDownloads: async (id) => (await api.post(`/agent/drafts/${id}/fetch-downloads/`)).data,
   importByImdb: async (payload) => (await api.post("/agent/import-by-imdb/", payload)).data,
-}
+};
 
 // سازگاری با نام‌های قدیمی (اگر جایی هنوز استفاده شوند)
-export const getAdminMovies = (params) => moviesApi.list(params)
-export const getAdminSeries = (params) => seriesApi.list(params)
-export const getAdminGenres = (params) => genresApi.list(params)
-export const getAdminUsers = (params) => usersApi.list(params)
+export const getAdminMovies = (params) => moviesApi.list(params);
+export const getAdminSeries = (params) => seriesApi.list(params);
+export const getAdminGenres = (params) => genresApi.list(params);
+export const getAdminUsers = (params) => usersApi.list(params);

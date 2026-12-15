@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Film, Tv, User, Loader2 } from "lucide-react";
-import api from "../../services/api"; // مسیر api خودت رو نگه دار
+import { searchCatalog } from "../../services/catalogService";
 
 const EMPTY_RESULTS = { movies: [], series: [], people: [] };
 
@@ -13,29 +13,31 @@ export default function SearchBar({ open, onClose }) {
   const [results, setResults] = useState(EMPTY_RESULTS);
   const [loading, setLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [prevOpen, setPrevOpen] = useState(open);
 
-  // فوکوس خودکار موقع باز شدن
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-    else {
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    if (!open) {
       setValue("");
       setResults(EMPTY_RESULTS);
       setActiveIndex(-1);
     }
+  }
+
+  // فوکوس خودکار موقع باز شدن
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
   }, [open]);
 
   // واکشی نتایج با debounce؛ درخواست قبلی با تایپ جدید لغو می‌شود تا
   // پاسخ دیررسیده‌ی کوئری قبلی روی نتایج جدید ننشیند و شبکه هدر نرود.
   useEffect(() => {
-    if (!value.trim()) {
-      setResults(EMPTY_RESULTS);
-      return;
-    }
+    if (!value.trim()) return undefined;
     const controller = new AbortController();
     const t = setTimeout(async () => {
       try {
         setLoading(true);
-        const { data } = await api.get("/search/", { params: { q: value }, signal: controller.signal });
+        const data = await searchCatalog(value, { signal: controller.signal });
         setResults({
           movies: data.movies ?? [],
           series: data.series ?? [],
@@ -56,13 +58,15 @@ export default function SearchBar({ open, onClose }) {
     };
   }, [value]);
 
+  const activeResults = value.trim() ? results : EMPTY_RESULTS;
+
   // لیست تخت برای ناوبری با کیبورد
   const flatList = useMemo(() => {
-    const m = results.movies.map((i) => ({ ...i, _path: `/movie/${i.slug}` }));
-    const s = results.series.map((i) => ({ ...i, _path: `/series/${i.slug}` }));
-    const p = results.people.map((i) => ({ ...i, _path: `/person/${i.slug}` }));
+    const m = activeResults.movies.map((i) => ({ ...i, _path: `/movie/${i.slug}` }));
+    const s = activeResults.series.map((i) => ({ ...i, _path: `/series/${i.slug}` }));
+    const p = activeResults.people.map((i) => ({ ...i, _path: `/person/${i.slug}` }));
     return [...m, ...s, ...p];
-  }, [results]);
+  }, [activeResults]);
 
   const go = (path) => {
     navigate(path);
@@ -125,24 +129,20 @@ export default function SearchBar({ open, onClose }) {
             dark:placeholder-gray-400
           "
         />
-        {loading && (
-          <Loader2 className="w-5 h-5 animate-spin text-[#27679f] dark:text-[#98b2ff]" />
-        )}
+        {loading && <Loader2 className="w-5 h-5 animate-spin text-[#27679f] dark:text-[#98b2ff]" />}
       </div>
 
       {/* results */}
       {value.trim() && (
         <div className="max-h-[60vh] overflow-y-auto p-2">
           {!hasResults && !loading && (
-            <p className="text-center py-6 text-gray-500 dark:text-gray-400">
-              نتیجه‌ای یافت نشد
-            </p>
+            <p className="text-center py-6 text-gray-500 dark:text-gray-400">نتیجه‌ای یافت نشد</p>
           )}
 
           <Section
             title="فیلم‌ها"
             icon={Film}
-            items={results.movies}
+            items={activeResults.movies}
             type="movie"
             flatList={flatList}
             activeIndex={activeIndex}
@@ -151,7 +151,7 @@ export default function SearchBar({ open, onClose }) {
           <Section
             title="سریال‌ها"
             icon={Tv}
-            items={results.series}
+            items={activeResults.series}
             type="series"
             flatList={flatList}
             activeIndex={activeIndex}
@@ -160,7 +160,7 @@ export default function SearchBar({ open, onClose }) {
           <Section
             title="عوامل"
             icon={User}
-            items={results.people}
+            items={activeResults.people}
             type="person"
             flatList={flatList}
             activeIndex={activeIndex}
@@ -172,9 +172,6 @@ export default function SearchBar({ open, onClose }) {
     </div>
   );
 }
-
-
-
 
 function pathOf(type, item) {
   if (type === "movie") return `/movie/${item.slug}`;
@@ -217,7 +214,9 @@ function Section({ title, icon: Icon, items, type, flatList, activeIndex, onPick
                   alt={label}
                   loading="lazy"
                   decoding="async"
-                  onError={(e) => { e.target.src = "/avatar.webp"; }}
+                  onError={(e) => {
+                    e.target.src = "/avatar.webp";
+                  }}
                   className={`w-9 h-12 object-cover shrink-0 ${
                     round ? "rounded-full w-10 h-10" : "rounded-md"
                   }`}

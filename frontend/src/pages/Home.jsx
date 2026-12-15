@@ -1,14 +1,13 @@
 import { useEffect, useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
-import api from "../services/api";
+import { listMovies, listPeople, listSeries } from "../services/catalogService";
 import HeroSection from "../components/home/HeroSection";
 import MediaRow from "../components/media/MediaRow";
 import CastSection from "../components/media/CastRow";
 import CollectionRow from "../components/collections/CollectionRow";
 import { useSeo } from "../seo/useSeo";
 import { websiteJsonLd } from "../seo/jsonLd";
-
 
 function Home() {
   const navigate = useNavigate();
@@ -25,26 +24,30 @@ function Home() {
   const [casts, setCasts] = useState([]);
 
   useEffect(() => {
-    api.get("/people/?page_size=10")
-    .then((res) => {
-      setCasts(res.data.results);
-    })
-    .catch((err) => {
-      console.error(err);
-    })
-  }, [])
+    let mounted = true;
+    listPeople({ page_size: 10 })
+      .then((data) => {
+        if (mounted) setCasts(data.results ?? []);
+      })
+      .catch((err) => {
+        console.error(err);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
 
     Promise.all([
-      api.get("/movies/?ordering=-release_date&page_size=10"),
-      api.get("/series/?ordering=-release_date&page_size=10"),
+      listMovies({ ordering: "-release_date", page_size: 10 }),
+      listSeries({ ordering: "-release_date", page_size: 10 }),
     ])
-      .then(([moviesRes, seriesRes]) => {
+      .then(([moviesData, seriesData]) => {
         if (!mounted) return;
-        setMovies(moviesRes.data.results ?? moviesRes.data ?? []);
-        setSeries(seriesRes.data.results ?? seriesRes.data ?? []);
+        setMovies(moviesData.results ?? moviesData ?? []);
+        setSeries(seriesData.results ?? seriesData ?? []);
       })
       .catch((err) => console.error(err))
       .finally(() => mounted && setLoading(false));
@@ -73,7 +76,11 @@ function Home() {
 
   if (loading) {
     return (
-      <div className="min-h-screen px-4 pb-16 pt-24 sm:px-10 lg:px-16" dir="rtl" aria-label="در حال بارگذاری">
+      <div
+        className="min-h-screen px-4 pb-16 pt-24 sm:px-10 lg:px-16"
+        dir="rtl"
+        aria-label="در حال بارگذاری"
+      >
         <div className="skeleton relative min-h-[62vh] overflow-hidden rounded-[28px]">
           <div className="absolute bottom-8 right-6 left-6 space-y-4 sm:right-10">
             <div className="h-5 w-32 rounded-full bg-white/15" />
@@ -101,12 +108,7 @@ function Home() {
     <div className="min-h-screen" dir="rtl">
       <HeroSection movies={heroItems} />
 
-      <MediaRow
-        title="فیلم‌ها"
-        media={movies}
-        type="movie"
-        onSeeAll={() => navigate("/movies/")}
-      />
+      <MediaRow title="فیلم‌ها" media={movies} type="movie" onSeeAll={() => navigate("/movies/")} />
       <MediaRow
         title="سریال‌ها"
         media={series}
@@ -120,12 +122,9 @@ function Home() {
         onSeeAll={() => navigate("/movies/?orderby=imdb_rating")}
       /> */}
 
-      <CollectionRow
-        onSeeAll={() => navigate("/collections/")}
-      />
+      <CollectionRow onSeeAll={() => navigate("/collection")} />
 
-      <CastSection cast={casts} title={"بازیگران"} onSeeAll={() => navigate("/casts/")} />
-
+      <CastSection cast={casts} title={"بازیگران"} />
     </div>
   );
 }

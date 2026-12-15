@@ -1,124 +1,120 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
-import { useNavigate } from "react-router-dom"
-import api from "../services/api"
-import { useAuth } from "./AuthContext"
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { MyListsContext } from "./contexts";
+import { useAuth } from "../hooks/useAuth";
+import { getMyListIds, toggleMyList } from "../services/userService";
 
-// لیست‌های کاربر: favorite (علاقه‌مندی‌ها)، watchlist (لیست تماشا)،
-// watched (دیده‌شده‌ها). وضعیت همه‌ی کارت‌ها از همین‌جا خوانده می‌شود تا
-// با یک درخواست سبک (/accounts/my-lists/ids/) همه‌ی دکمه‌ها همگام باشند
-// و با toggle، همه‌ی کارت‌های همان مدیا در صفحه هم‌زمان آپدیت شوند.
 const EMPTY = {
   favorite: { movie: [], series: [] },
   watchlist: { movie: [], series: [] },
   watched: { movie: [], series: [] },
-}
-
-const MyListsContext = createContext(null)
+};
 
 export function MyListsProvider({ children }) {
-  const { user } = useAuth()
-  const navigate = useNavigate()
-  const [lists, setLists] = useState(EMPTY)
-  const [loaded, setLoaded] = useState(false)
-  const pending = useRef(new Set())
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [lists, setLists] = useState(EMPTY);
+  const [loaded, setLoaded] = useState(false);
+  const pending = useRef(new Set());
 
   const refresh = useCallback(async () => {
     try {
-      const { data } = await api.get("/accounts/my-lists/ids/", { skipCache: true })
+      const data = await getMyListIds();
       setLists({
         favorite: data.favorite ?? EMPTY.favorite,
         watchlist: data.watchlist ?? EMPTY.watchlist,
         watched: data.watched ?? EMPTY.watched,
-      })
+      });
     } catch {
       // کاربر لاگین نیست یا خطای شبکه؛ دکمه‌ها در وضعیت خالی می‌مانند
     } finally {
-      setLoaded(true)
+      setLoaded(true);
     }
-  }, [])
+  }, []);
 
   useEffect(() => {
-    if (user) {
-      refresh()
-    } else {
-      setLists(EMPTY)
-      setLoaded(false)
-    }
-  }, [user, refresh])
+    if (!user) return undefined;
+    let alive = true;
+    getMyListIds()
+      .then((data) => {
+        if (!alive) return;
+        setLists({
+          favorite: data.favorite ?? EMPTY.favorite,
+          watchlist: data.watchlist ?? EMPTY.watchlist,
+          watched: data.watched ?? EMPTY.watched,
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLoaded(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user]);
+
+  const activeLists = user ? lists : EMPTY;
+  const isLoaded = Boolean(user) && loaded;
 
   const isIn = useCallback(
     (list, mediaType, mediaId) =>
-      Boolean(lists[list]?.[mediaType]?.includes(Number(mediaId))),
-    [lists]
-  )
+      Boolean(activeLists[list]?.[mediaType]?.includes(Number(mediaId))),
+    [activeLists]
+  );
 
   const toggle = useCallback(
     async (list, mediaType, mediaId) => {
       if (!user) {
-        navigate("/login")
-        return false
+        navigate("/login");
+        return false;
       }
-      if (mediaType !== "movie" && mediaType !== "series") return false
+      if (mediaType !== "movie" && mediaType !== "series") return false;
 
-      const id = Number(mediaId)
-      const key = `${list}:${mediaType}:${id}`
-      if (pending.current.has(key)) return isIn(list, mediaType, id)
-      pending.current.add(key)
+      const id = Number(mediaId);
+      const key = `${list}:${mediaType}:${id}`;
+      if (pending.current.has(key)) return isIn(list, mediaType, id);
+      pending.current.add(key);
 
-      const wasIn = isIn(list, mediaType, id)
-      // آپدیت خوش‌بینانه: دکمه همان لحظه تغییر می‌کند
+      const wasIn = isIn(list, mediaType, id);
       setLists((prev) => {
-        const current = prev[list][mediaType]
+        const current = prev[list][mediaType];
         return {
           ...prev,
           [list]: {
             ...prev[list],
-            [mediaType]: wasIn
-              ? current.filter((x) => x !== id)
-              : [...current, id],
+            [mediaType]: wasIn ? current.filter((x) => x !== id) : [...current, id],
           },
-        }
-      })
+        };
+      });
 
       try {
-        const { data } = await api.post("/accounts/my-lists/toggle/", {
-          media_type: mediaType,
-          media_id: id,
-          list,
-        })
-        return Boolean(data.active)
+        const data = await toggleMyList({ mediaType, mediaId: id, list });
+        return Boolean(data.active);
       } catch (err) {
-        // برگشت به وضعیت قبلی در صورت خطا
         setLists((prev) => {
-          const current = prev[list][mediaType]
+          const current = prev[list][mediaType];
           return {
             ...prev,
             [list]: {
               ...prev[list],
-              [mediaType]: wasIn
-                ? [...current, id]
-                : current.filter((x) => x !== id),
+              [mediaType]: wasIn ? [...current, id] : current.filter((x) => x !== id),
             },
-          }
-        })
-        if (err.response?.status === 401) navigate("/login")
-        return wasIn
+          };
+        });
+        if (err.response?.status === 401) navigate("/login");
+        return wasIn;
       } finally {
-        pending.current.delete(key)
+        pending.current.delete(key);
       }
     },
     [user, navigate, isIn]
-  )
+  );
 
   return (
-    <MyListsContext.Provider value={{ lists, loaded, isIn, toggle, refresh }}>
+    <MyListsContext.Provider
+      value={{ lists: activeLists, loaded: isLoaded, isIn, toggle, refresh }}
+    >
       {children}
     </MyListsContext.Provider>
-  )
-}
-
-export function useMyLists() {
-  const ctx = useContext(MyListsContext)
-  if (!ctx) throw new Error("useMyLists must be used within MyListsProvider")
-  return ctx
+  );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useCursor } from "../../context/CursorContext";
+import { useCursor } from "@/hooks/useCursor";
 
 const PARTICLE_COUNT = 6;
 
@@ -53,10 +53,5 @@ export default function CursorParticles() {
     };
   }, [mouse]);
 
-  return (
-    <div
-      ref={containerRef}
-      className="cursor-particles"
-    />
-  );
+  return <div ref={containerRef} className="cursor-particles" />;
 }

@@ -1,8 +1,5 @@
 import { useParams } from "react-router-dom";
-import {
-  Film,
-  FolderOpen,
-} from "lucide-react";
+import { Film, FolderOpen } from "lucide-react";
 
 import SideImage from "../../components/ui/SideImages";
 import MediaCard from "../../components/media/MediaCard";
@@ -12,26 +9,17 @@ import useCollectionDetail from "../../hooks/useCollectionDetail";
 import { useSeo } from "../../seo/useSeo";
 import { breadcrumbJsonLd, collectionJsonLd } from "../../seo/jsonLd";
 
-
 export default function CollectionDetailPage() {
-
   const { slug } = useParams();
 
-
-  const {
-    collection,
-    loading,
-    error,
-  } = useCollectionDetail(slug);
+  const { collection, loading, error } = useCollectionDetail(slug);
 
   const collectionItems = (collection?.items || []).map((item) => {
     const media = item.movie || item.series || item.media || item;
     const isSeriesItem = Boolean(item.series) || media?.media_type === "series";
     return {
       name: media?.title || media?.original_title || "بدون عنوان",
-      path: media?.slug
-        ? `/${isSeriesItem ? "series" : "movie"}/${media.slug}`
-        : "/collection",
+      path: media?.slug ? `/${isSeriesItem ? "series" : "movie"}/${media.slug}` : "/collection",
       image: media?.poster_url || media?.poster,
     };
   });
@@ -57,10 +45,7 @@ export default function CollectionDetailPage() {
       : undefined,
   });
 
-
-
   if (loading) {
-
     return (
       <div
         className="
@@ -75,13 +60,9 @@ export default function CollectionDetailPage() {
         در حال بارگذاری...
       </div>
     );
-
   }
 
-
-
   if (error || !collection) {
-
     return (
       <div
         className="
@@ -96,13 +77,9 @@ export default function CollectionDetailPage() {
         {error}
       </div>
     );
-
   }
 
-
-
   return (
-
     <div
       dir="rtl"
       className="
@@ -114,9 +91,7 @@ export default function CollectionDetailPage() {
         to-[#08040d]
       "
     >
-
       {/* <SideImage /> */}
-
 
       {/* Glow */}
 
@@ -134,7 +109,6 @@ export default function CollectionDetailPage() {
         "
       />
 
-
       <main
         className="
           relative
@@ -147,23 +121,12 @@ export default function CollectionDetailPage() {
           lg:px-8
         "
       >
-
-
-
         {/* HERO */}
-        <CollectionHero
-          collection={collection}
-        />
-
-
-
+        <CollectionHero collection={collection} />
 
         {/* MOVIES */}
 
-
         <section className="mt-12">
-
-
           <h2
             className="
               mb-8
@@ -175,10 +138,8 @@ export default function CollectionDetailPage() {
             فیلم‌های این کالکشن
           </h2>
 
-
-
           <div
-          className="
+            className="
             grid
             grid-cols-2
             gap-4
@@ -191,71 +152,32 @@ export default function CollectionDetailPage() {
             xl:grid-cols-5
           "
           >
-
-
-            {
-              collection.items
-              ?.sort(
-                (a,b)=>
-                  a.order - b.order
-              )
-              .map((item)=>{
-
-
+            {collection.items
+              ?.sort((a, b) => a.order - b.order)
+              .map((item) => {
                 const media = item.media;
 
-
-                if(!media)
-                  return null;
-
-
+                if (!media) return null;
 
                 return (
-
                   <MediaCard
-
                     key={media.slug}
 
                     media={media}
 
                     type={media.media_type ?? "movie"}
-
                   />
-
                 );
-
-
-              })
-
-            }
-
-
+              })}
           </div>
-
-
         </section>
-
-
-
       </main>
-
-
     </div>
-
   );
-
 }
 
-
-
-
-function Badge({
-  icon,
-  text
-}) {
-
+function Badge({ icon, text }) {
   return (
-
     <div
       className="
         flex
@@ -271,15 +193,9 @@ function Badge({
         text-zinc-300
       "
     >
-
-      <span className="text-red-400">
-        {icon}
-      </span>
+      <span className="text-red-400">{icon}</span>
 
       {text}
-
     </div>
-
   );
-
 }

@@ -1,0 +1,50 @@
+[project]
+name = "jmovie-backend"
+version = "1.0.0"
+description = "JMovie Streaming & Content Platform Backend"
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+exclude = [
+    "*/migrations/*",
+    "media",
+    "staticfiles",
+]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "W",
+    "I",
+    "UP",
+    "B",
+    "DJ",
+]
+ignore = [
+    "B904",  # raise without `from` in DRF serializer/selector ValidationError conversions
+    "B905",  # zip() strict= parameter in legacy scripts
+    "DJ001", # nullable optional CharField/URLField/TextField already migrated in existing models
+    "DJ012", # existing model method ordering
+    "E402",  # module level import not at top of file (Django setup / lazy hooks)
+    "E501",  # long Persian strings in messages/docstrings
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config", "core", "tests"]
+
+[tool.coverage.run]
+source = ["apps", "core", "config"]
+omit = [
+    "*/migrations/*",
+    "*/tests/*",
+    "apps/*/management/*",
+    "config/asgi.py",
+    "config/wsgi.py",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false

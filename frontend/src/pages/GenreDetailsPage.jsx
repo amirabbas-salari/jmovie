@@ -13,7 +13,7 @@ import {
 import MediaCard from "../components/media/MediaCard";
 import Pagination from "../components/ui/Pagination";
 import SideImage from "../components/ui/SideImages";
-import api from "../services/api";
+import { getGenre } from "../services/catalogService";
 import mapMedia from "../utils/mapMedia";
 import { useSeo } from "../seo/useSeo";
 import { breadcrumbJsonLd } from "../seo/jsonLd";
@@ -24,75 +24,43 @@ function sortItems(items, sort) {
   const data = [...items];
 
   if (sort === "rating") {
-    return data.sort(
-      (a, b) => (b.rating || 0) - (a.rating || 0)
-    );
+    return data.sort((a, b) => (b.rating || 0) - (a.rating || 0));
   }
 
   if (sort === "oldest") {
-    return data.sort(
-      (a, b) => (a.year || 0) - (b.year || 0)
-    );
+    return data.sort((a, b) => (a.year || 0) - (b.year || 0));
   }
 
   if (sort === "title") {
-    return data.sort((a, b) =>
-      (a.title || "").localeCompare(
-        b.title || "",
-        "fa"
-      )
-    );
+    return data.sort((a, b) => (a.title || "").localeCompare(b.title || "", "fa"));
   }
 
-  return data.sort(
-    (a, b) =>
-      (b.year || 0) - (a.year || 0)
-  );
+  return data.sort((a, b) => (b.year || 0) - (a.year || 0));
 }
 
-
 export default function GenreDetailsPage() {
-
   const { slug } = useParams();
 
-  const [genreData, setGenreData] =
-    useState(null);
+  const [genreState, setGenreState] = useState({
+    slug: null,
+    data: null,
+    error: null,
+  });
 
-  const [loading, setLoading] =
-    useState(true);
+  const [tab, setTab] = useState("all");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
 
-  const [error, setError] =
-    useState(null);
-
-
-  const [tab, setTab] =
-    useState("all");
-
-  const [search, setSearch] =
-    useState("");
-
-  const [sort, setSort] =
-    useState("newest");
-
-
-  const [page, setPage] =
-    useState(1);
-
-
+  const genreData = genreState.slug === slug ? genreState.data : null;
+  const error = genreState.slug === slug ? genreState.error : null;
+  const loading = genreState.slug !== slug;
 
   useEffect(() => {
-
     const controller = new AbortController();
 
-    setLoading(true);
-    setError(null);
-
-    api
-      .get(`/genres/${slug}/`, { signal: controller.signal })
-      .then(({ data }) => {
-
-        // فیلم‌ها و سریال‌های ژانر با mapMedia نرمال‌سازی می‌شوند
-        // و مشخص می‌شود که هر آیتم فیلم است یا سریال (mediaType)
+    getGenre(slug, { signal: controller.signal })
+      .then((data) => {
         const movies = (data.movies || [])
           .map(mapMedia)
           .map((item) => ({ ...item, mediaType: "movie" }));
@@ -103,130 +71,72 @@ export default function GenreDetailsPage() {
 
         const results = [...movies, ...series];
 
-        // چون بک‌اند فعلاً "محبوب‌ترین‌ها" جداگانه‌ای برنمی‌گرداند،
-        // به‌عنوان جایگزین، ۵ آیتم با بالاترین امتیاز را نمایش می‌دهیم
-        const trending = [...results]
-          .sort((a, b) => (b.rating || 0) - (a.rating || 0))
-          .slice(0, 5);
+        const trending = [...results].sort((a, b) => (b.rating || 0) - (a.rating || 0)).slice(0, 5);
 
-        setGenreData({
-          genre: {
-            name: data.name,
-            slug: data.slug,
+        setGenreState({
+          slug,
+          error: null,
+          data: {
+            genre: {
+              name: data.name,
+              slug: data.slug,
+            },
+            results,
+            trending,
+            moviesCount: movies.length,
+            seriesCount: series.length,
           },
-          results,
-          trending,
-          moviesCount: movies.length,
-          seriesCount: series.length,
         });
       })
       .catch((err) => {
         if (err.name === "CanceledError" || err.code === "ERR_CANCELED") {
           return;
         }
-        setError(
-          err?.response?.data?.detail ?? "ژانر مورد نظر پیدا نشد."
-        );
-      })
-      .finally(() => setLoading(false));
+        setGenreState({
+          slug,
+          data: null,
+          error: err?.response?.data?.detail ?? "ژانر مورد نظر پیدا نشد.",
+        });
+      });
 
     return () => controller.abort();
-
   }, [slug]);
 
+  const filteredItems = useMemo(() => {
+    if (!genreData) return [];
 
-  /*
-   * هنگام تغییر فیلترها
-   * صفحه به ۱ برگردد.
-   */
-  useEffect(() => {
-    setPage(1);
-  }, [tab, search, sort]);
+    let items = [...genreData.results];
 
+    if (tab === "movies") {
+      items = items.filter((item) => item.mediaType === "movie");
+    }
 
-  const filteredItems =
-    useMemo(() => {
+    if (tab === "series") {
+      items = items.filter((item) => item.mediaType === "series");
+    }
 
-      if (!genreData)
-        return [];
+    if (search.trim()) {
+      const q = search.toLowerCase();
 
+      items = items.filter((item) => (item.title || "").toLowerCase().includes(q));
+    }
 
-      let items =
-        [...genreData.results];
-
-
-      if(tab === "movies"){
-        items =
-          items.filter(
-            item =>
-              item.mediaType === "movie"
-          );
-      }
-
-
-      if(tab === "series"){
-        items =
-          items.filter(
-            item =>
-              item.mediaType === "series"
-          );
-      }
-
-
-      if(search.trim()){
-
-        const q =
-          search.toLowerCase();
-
-
-        items =
-          items.filter(
-            item =>
-              (item.title || "")
-                .toLowerCase()
-                .includes(q)
-          );
-      }
-
-
-      return sortItems(
-        items,
-        sort
-      );
-
-
-    },[
-      genreData,
-      tab,
-      search,
-      sort
-    ]);
-
+    return sortItems(items, sort);
+  }, [genreData, tab, search, sort]);
 
   // چون بک‌اند pagination ندارد و کل لیست را یک‌جا برمی‌گرداند،
   // صفحه‌بندی اینجا سمت کلاینت روی آرایه‌ی فیلترشده انجام می‌شود
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredItems.length / PAGE_SIZE)
-  );
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE));
 
   const pageItems = useMemo(
-    () =>
-      filteredItems.slice(
-        (page - 1) * PAGE_SIZE,
-        page * PAGE_SIZE
-      ),
+    () => filteredItems.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
     [filteredItems, page]
   );
 
-
-  const genre =
-    genreData?.genre;
+  const genre = genreData?.genre;
 
   useSeo({
-    title: genre
-      ? `دانلود فیلم و سریال ${genre.name} | مووی‌ورس`
-      : "ژانرها | مووی‌ورس",
+    title: genre ? `دانلود فیلم و سریال ${genre.name} | مووی‌ورس` : "ژانرها | مووی‌ورس",
     description: genre
       ? `دانلود و تماشای آنلاین بهترین فیلم‌ها و سریال‌های ژانر ${genre.name} با زیرنویس فارسی و کیفیت‌های متنوع در مووی‌ورس.`
       : undefined,
@@ -255,9 +165,7 @@ export default function GenreDetailsPage() {
       pt-20 
       "
     >
-
       {/* <SideImage /> */}
-
 
       <div
         className="
@@ -273,7 +181,6 @@ export default function GenreDetailsPage() {
         "
       />
 
-
       <div
         className="
         mx-auto
@@ -281,8 +188,6 @@ export default function GenreDetailsPage() {
         pt-24
         "
       >
-
-
         <section
           className="
           relative
@@ -294,7 +199,6 @@ export default function GenreDetailsPage() {
           backdrop-blur-xl
           "
         >
-
           <div
             className="
             relative
@@ -303,7 +207,6 @@ export default function GenreDetailsPage() {
             sm:p-10
             "
           >
-
             <span
               className="
               inline-flex
@@ -319,10 +222,9 @@ export default function GenreDetailsPage() {
               text-white/70
               "
             >
-              <Sparkles size={15}/>
+              <Sparkles size={15} />
               ژانر اختصاصی
             </span>
-
 
             <h1
               className="
@@ -336,7 +238,6 @@ export default function GenreDetailsPage() {
               {genre?.name}
             </h1>
 
-
             <div
               className="
               mt-8
@@ -346,49 +247,31 @@ export default function GenreDetailsPage() {
               sm:grid-cols-3
               "
             >
-
               <InfoBox
-                icon={<Clapperboard size={18}/>}
+                icon={<Clapperboard size={18} />}
                 title="فیلم"
                 value={genreData?.moviesCount ?? 0}
               />
 
-              <InfoBox
-                icon={<Tv size={18}/>}
-                title="سریال"
-                value={genreData?.seriesCount ?? 0}
-              />
+              <InfoBox icon={<Tv size={18} />} title="سریال" value={genreData?.seriesCount ?? 0} />
 
               <InfoBox
-                icon={<Sparkles size={18}/>}
+                icon={<Sparkles size={18} />}
                 title="مجموع"
-                value={
-                  (genreData?.moviesCount || 0)
-                  +
-                  (genreData?.seriesCount || 0)
-                }
+                value={(genreData?.moviesCount || 0) + (genreData?.seriesCount || 0)}
               />
-
             </div>
-
-
           </div>
-
         </section>
-
-
 
         {/* Trending */}
 
-        {!loading &&
-          genreData?.trending?.length > 0 && (
-
+        {!loading && genreData?.trending?.length > 0 && (
           <section
             className="
             mt-10
             "
           >
-
             <div
               className="
               mb-5
@@ -397,9 +280,7 @@ export default function GenreDetailsPage() {
               justify-between
               "
             >
-
               <div>
-
                 <h2
                   className="
                   text-xl
@@ -411,7 +292,6 @@ export default function GenreDetailsPage() {
                   محبوب‌ترین‌های این ژانر
                 </h2>
 
-
                 <p
                   className="
                   mt-1
@@ -421,12 +301,8 @@ export default function GenreDetailsPage() {
                 >
                   بر اساس بالاترین امتیاز
                 </p>
-
               </div>
-
             </div>
-
-
 
             <div
               className="
@@ -437,14 +313,10 @@ export default function GenreDetailsPage() {
               scrollbar-hide
               "
             >
-
-              {
-                genreData.trending.map(
-                  item => (
-
-                  <div
-                    key={item.slug}
-                    className="
+              {genreData.trending.map((item) => (
+                <div
+                  key={item.slug}
+                  className="
                     group
                     min-w-[180px]
                     overflow-hidden
@@ -454,20 +326,18 @@ export default function GenreDetailsPage() {
                     bg-white/[0.04]
                     backdrop-blur
                     "
-                  >
-
-                    <div
-                      className="
+                >
+                  <div
+                    className="
                       relative
                       aspect-[2/3]
                       overflow-hidden
                       "
-                    >
-
-                      <img
-                        src={item.poster}
-                        alt={item.title}
-                        className="
+                  >
+                    <img
+                      src={item.poster}
+                      alt={item.title}
+                      className="
                         h-full
                         w-full
                         object-cover
@@ -475,22 +345,20 @@ export default function GenreDetailsPage() {
                         duration-500
                         group-hover:scale-110
                         "
-                      />
+                    />
 
-
-                      <div
-                        className="
+                    <div
+                      className="
                         absolute
                         inset-0
                         bg-gradient-to-t
                         from-black
                         via-transparent
                         "
-                      />
+                    />
 
-
-                      <div
-                        className="
+                    <div
+                      className="
                         absolute
                         bottom-3
                         left-3
@@ -504,68 +372,44 @@ export default function GenreDetailsPage() {
                         text-xs
                         text-yellow-400
                         "
-                      >
+                    >
+                      <Star size={13} fill="currentColor" />
 
-                        <Star
-                          size={13}
-                          fill="currentColor"
-                        />
-
-                        {item.rating}
-
-                      </div>
-
-
+                      {item.rating}
                     </div>
+                  </div>
 
-
-
-                    <div
-                      className="
+                  <div
+                    className="
                       p-3
                       "
-                    >
-
-                      <h3
-                        className="
+                  >
+                    <h3
+                      className="
                         truncate
                         text-sm
                         font-bold
                         text-white
                         "
-                      >
-                        {item.title}
-                      </h3>
+                    >
+                      {item.title}
+                    </h3>
 
-
-                      <p
-                        className="
+                    <p
+                      className="
                         mt-1
                         text-xs
                         text-white/50
                         "
-                      >
-                        {item.year}
-                      </p>
-
-                    </div>
-
-
+                    >
+                      {item.year}
+                    </p>
                   </div>
-
-                ))
-              }
-
-
+                </div>
+              ))}
             </div>
-
-
           </section>
-
         )}
-
-
-
 
         {/* Filters */}
 
@@ -580,8 +424,6 @@ export default function GenreDetailsPage() {
           backdrop-blur-xl
           "
         >
-
-
           <div
             className="
             flex
@@ -592,9 +434,6 @@ export default function GenreDetailsPage() {
             lg:justify-between
             "
           >
-
-
-
             <div
               className="
               flex
@@ -602,34 +441,23 @@ export default function GenreDetailsPage() {
               gap-2
               "
             >
-
-              {
-                [
-                  ["all","همه"],
-                  ["movies","فیلم‌ها"],
-                  ["series","سریال‌ها"],
-                ]
-                .map(([key,label])=>(
-
-                  <button
-                    key={key}
-                    onClick={()=>{
-                      setTab(key);
-                      setPage(1);
-                    }}
-                    className={` rounded-2xl px-5 py-2.5 text-sm transition ${ tab===key ? " bg-fuchsia-600/30 border border-fuchsia-400/30 text-white " : " border border-white/10 bg-white/5 text-white/60 " } `}
-                  >
-                    {label}
-                  </button>
-
-                ))
-              }
-
-
+              {[
+                ["all", "همه"],
+                ["movies", "فیلم‌ها"],
+                ["series", "سریال‌ها"],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => {
+                    setTab(key);
+                    setPage(1);
+                  }}
+                  className={` rounded-2xl px-5 py-2.5 text-sm transition ${tab === key ? " bg-fuchsia-600/30 border border-fuchsia-400/30 text-white " : " border border-white/10 bg-white/5 text-white/60 "} `}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-
-
-
 
             <div
               className="
@@ -639,14 +467,11 @@ export default function GenreDetailsPage() {
               sm:flex-row
               "
             >
-
-
               <div
                 className="
                 relative
                 "
               >
-
                 <Search
                   size={17}
                   className="
@@ -658,12 +483,12 @@ export default function GenreDetailsPage() {
                   "
                 />
 
-
                 <input
                   value={search}
-                  onChange={
-                    e=>setSearch(e.target.value)
-                  }
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setPage(1);
+                  }}
                   placeholder="جستجو..."
                   className="
                   h-11
@@ -679,17 +504,13 @@ export default function GenreDetailsPage() {
                   placeholder:text-white/30
                   "
                 />
-
               </div>
-
-
 
               <div
                 className="
                 relative
                 "
               >
-
                 <SlidersHorizontal
                   size={17}
                   className="
@@ -703,9 +524,10 @@ export default function GenreDetailsPage() {
 
                 <select
                   value={sort}
-                  onChange={
-                    e=>setSort(e.target.value)
-                  }
+                  onChange={(e) => {
+                    setSort(e.target.value);
+                    setPage(1);
+                  }}
                   className="
                   h-11
                   rounded-2xl
@@ -719,35 +541,17 @@ export default function GenreDetailsPage() {
                   outline-none
                   "
                 >
+                  <option value="newest">جدیدترین</option>
 
-                  <option value="newest">
-                    جدیدترین
-                  </option>
+                  <option value="rating">بالاترین امتیاز</option>
 
-                  <option value="rating">
-                    بالاترین امتیاز
-                  </option>
+                  <option value="oldest">قدیمی‌ترین</option>
 
-                  <option value="oldest">
-                    قدیمی‌ترین
-                  </option>
-
-                  <option value="title">
-                    الفبا
-                  </option>
-
+                  <option value="title">الفبا</option>
                 </select>
-
-
               </div>
-
-
             </div>
-
-
           </div>
-
-
         </section>
 
         {/* Content Grid */}
@@ -770,10 +574,7 @@ export default function GenreDetailsPage() {
           </div>
         )}
 
-
-
         {loading ? (
-
           <div
             className="
             mt-8
@@ -785,31 +586,19 @@ export default function GenreDetailsPage() {
             lg:grid-cols-5
             "
           >
-
-            {
-              Array
-              .from({length:10})
-              .map((_,index)=>(
-
-                <div
-                  key={index}
-                  className="
+            {Array.from({ length: 10 }).map((_, index) => (
+              <div
+                key={index}
+                className="
                   aspect-[2/3]
                   animate-pulse
                   rounded-3xl
                   bg-white/5
                   "
-                />
-
-              ))
-            }
-
+              />
+            ))}
           </div>
-
-
         ) : filteredItems.length === 0 ? (
-
-
           <div
             className="
             mt-8
@@ -822,16 +611,9 @@ export default function GenreDetailsPage() {
             text-white/50
             "
           >
-
             نتیجه‌ای پیدا نشد.
-
           </div>
-
-
-
         ) : (
-
-
           <div
             className="
             mt-8
@@ -843,64 +625,26 @@ export default function GenreDetailsPage() {
             lg:grid-cols-5
             "
           >
-
-            {
-              pageItems.map(item=>(
-
-                <MediaCard
-                  key={item.slug}
-                  media={item}
-                  type={
-                    item.mediaType === "series"
-                    ? "series"
-                    : "movie"
-                  }
-                />
-
-              ))
-            }
-
-
+            {pageItems.map((item) => (
+              <MediaCard
+                key={item.slug}
+                media={item}
+                type={item.mediaType === "series" ? "series" : "movie"}
+              />
+            ))}
           </div>
-
-
         )}
 
-
-
-
-        {
-          !loading &&
-          filteredItems.length > 0 && (
-
-            <Pagination
-              page={page}
-              totalPages={totalPages}
-              onChange={setPage}
-            />
-
-          )
-        }
-
-
-
+        {!loading && filteredItems.length > 0 && (
+          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+        )}
       </div>
-
     </div>
   );
 }
 
-
-
-
-function InfoBox({
-  icon,
-  title,
-  value,
-}) {
-
+function InfoBox({ icon, title, value }) {
   return (
-
     <div
       className="
       flex
@@ -913,7 +657,6 @@ function InfoBox({
       p-4
       "
     >
-
       <div
         className="
         grid
@@ -928,9 +671,7 @@ function InfoBox({
         {icon}
       </div>
 
-
       <div>
-
         <p
           className="
           text-xs
@@ -939,7 +680,6 @@ function InfoBox({
         >
           {title}
         </p>
-
 
         <p
           className="
@@ -951,12 +691,7 @@ function InfoBox({
         >
           {value}
         </p>
-
       </div>
-
-
     </div>
-
   );
-
 }

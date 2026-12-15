@@ -8,7 +8,7 @@
 
 ```bash
 # بک‌اند
-cd backend/jmovie
+cd backend
 python manage.py migrate                 # ساخت جدول لاگ فعالیت ادمین
 python manage.py createsuperuser         # ساخت سوپرادمین
 python manage.py create_admin_roles      # ساخت ۳ نقش آماده (اختیاری ولی پیشنهادی)

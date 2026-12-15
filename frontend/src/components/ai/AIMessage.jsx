@@ -1,20 +1,16 @@
-import {
-  Bot,
-  User,
-} from 'lucide-react'
+import { Bot, User } from "lucide-react";
 
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
-import AIMovieCard from './AIMovieCard'
+import AIMovieCard from "./AIMovieCard";
 
 const AIMessage = ({ message }) => {
-  const isUser = message.role === 'user'
+  const isUser = message.role === "user";
 
   if (isUser) {
     return (
       <div className="flex items-end justify-start gap-2">
-
         <div
           className="
             max-w-[82%]
@@ -30,9 +26,7 @@ const AIMessage = ({ message }) => {
             text-white
           "
         >
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {message.content}
-          </ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
         </div>
 
         <div
@@ -51,12 +45,11 @@ const AIMessage = ({ message }) => {
           <User size={13} />
         </div>
       </div>
-    )
+    );
   }
 
   return (
     <div className="flex items-end justify-end gap-2">
-
       <div
         className="
           flex h-7 w-7
@@ -68,10 +61,7 @@ const AIMessage = ({ message }) => {
           text-[#c95264]
         "
       >
-        <Bot
-          size={14}
-          strokeWidth={2}
-        />
+        <Bot size={14} strokeWidth={2} />
       </div>
 
       <div
@@ -89,22 +79,17 @@ const AIMessage = ({ message }) => {
           text-gray-200
         "
       >
-
         {message.content && (
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {message.content}
-          </ReactMarkdown>        )}
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+        )}
 
-        {message.type === 'media_results' &&
+        {message.type === "media_results" &&
           message.items?.map((item, index) => (
-            <AIMovieCard
-              key={item.id ?? item.imdb_id ?? index}
-              item={item}
-            />
+            <AIMovieCard key={item.id ?? item.imdb_id ?? index} item={item} />
           ))}
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default AIMessage
+export default AIMessage;

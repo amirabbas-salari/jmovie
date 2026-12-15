@@ -13,7 +13,9 @@ export default function FilterSelect({ label, value, options = [] }) {
         >
           <option value={value}>{value}</option>
           {options.map((o) => (
-            <option key={o} value={o} className="bg-[#0b1024]">{o}</option>
+            <option key={o} value={o} className="bg-[#0b1024]">
+              {o}
+            </option>
           ))}
         </select>
         <ChevronDown className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />

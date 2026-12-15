@@ -1,12 +1,7 @@
-const SeasonTabs = ({
-  seasons = [],
-  activeSeason,
-  onChange,
-}) => {
+const SeasonTabs = ({ seasons = [], activeSeason, onChange }) => {
   return (
     <div className="mb-8 overflow-x-auto scrollbar-hide">
       <div className="flex min-w-max gap-3 pb-2">
-
         {seasons.map((season, index) => {
           const isActive = activeSeason === index;
           const episodesCount = season.episodes?.length || 0;
@@ -43,52 +38,36 @@ const SeasonTabs = ({
                   to-transparent
                   transition-opacity
                   duration-300
-                  ${
-                    isActive
-                      ? "opacity-100"
-                      : "opacity-0 group-hover:opacity-100"
-                  }
+                  ${isActive ? "opacity-100" : "opacity-0 group-hover:opacity-100"}
                 `}
               />
 
               {/* Content */}
 
               <div className="relative flex flex-col items-center">
-
                 <span
                   className={`
                     text-sm
                     font-bold
-                    ${
-                      isActive
-                        ? "text-white"
-                        : "text-zinc-300"
-                    }
+                    ${isActive ? "text-white" : "text-zinc-300"}
                   `}
                 >
-                  {season.title ||
-                    `فصل ${season.season_number || index + 1}`}
+                  {season.title || `فصل ${season.season_number || index + 1}`}
                 </span>
 
                 <span
                   className={`
                     mt-1
                     text-xs
-                    ${
-                      isActive
-                        ? "text-rose-200"
-                        : "text-zinc-500"
-                    }
+                    ${isActive ? "text-rose-200" : "text-zinc-500"}
                   `}
                 >
                   {episodesCount} قسمت
                 </span>
-
               </div>
             </button>
           );
         })}
-
       </div>
     </div>
   );

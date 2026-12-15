@@ -1,16 +1,9 @@
-import {
-  Clapperboard,
-  ExternalLink,
-  Film,
-  Play,
-  Star,
-  Tv,
-} from 'lucide-react'
+import { Clapperboard, ExternalLink, Film, Play, Star, Tv } from "lucide-react";
 
 const AIMovieCard = ({ item }) => {
-  const isSeries = item.media_type === 'series'
+  const isSeries = item.media_type === "series";
 
-  const mediaType = isSeries ? 'سریال' : 'فیلم'
+  const mediaType = isSeries ? "سریال" : "فیلم";
 
   return (
     <div
@@ -26,7 +19,6 @@ const AIMovieCard = ({ item }) => {
       "
     >
       <div className="flex gap-3 p-3">
-
         {/* Poster */}
 
         <div
@@ -62,11 +54,7 @@ const AIMovieCard = ({ item }) => {
                 text-gray-600
               "
             >
-              {isSeries ? (
-                <Tv size={25} />
-              ) : (
-                <Film size={25} />
-              )}
+              {isSeries ? <Tv size={25} /> : <Film size={25} />}
             </div>
           )}
 
@@ -93,7 +81,6 @@ const AIMovieCard = ({ item }) => {
         {/* Information */}
 
         <div className="min-w-0 flex-1">
-
           <h4
             className="
               truncate
@@ -130,39 +117,24 @@ const AIMovieCard = ({ item }) => {
               text-gray-400
             "
           >
+            {item.year && <span>{item.year}</span>}
 
-            {item.year && (
-              <span>
-                {item.year}
-              </span>
-            )}
+            {item.year && item.rating !== null && <span className="text-gray-700">•</span>}
 
-            {item.year && item.rating !== null && (
-              <span className="text-gray-700">
-                •
-              </span>
-            )}
-
-            {item.rating !== null &&
-              item.rating !== undefined && (
-                <span
-                  className="
+            {item.rating !== null && item.rating !== undefined && (
+              <span
+                className="
                     flex
                     items-center
                     gap-1
                     text-yellow-500
                   "
-                >
-                  <Star
-                    size={11}
-                    fill="currentColor"
-                  />
+              >
+                <Star size={11} fill="currentColor" />
 
-                  <span>
-                    {item.rating}
-                  </span>
-                </span>
-              )}
+                <span>{item.rating}</span>
+              </span>
+            )}
           </div>
 
           {/* Link */}
@@ -188,16 +160,14 @@ const AIMovieCard = ({ item }) => {
               "
             >
               <Play size={11} />
-
               مشاهده {mediaType}
-
               <ExternalLink size={10} />
             </a>
           )}
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default AIMovieCard
+export default AIMovieCard;

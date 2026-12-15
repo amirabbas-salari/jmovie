@@ -1,0 +1,224 @@
+from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
+from rest_framework import serializers
+
+from apps.accounts.models import (
+    EpisodeWatchStatus,
+    MovieUserStatus,
+    SeriesUserStatus,
+    UserList,
+    UserListItem,
+)
+from apps.genres.models import Genre
+
+User = get_user_model()
+
+_PASSWORD_ERROR_FA = (
+    ("too short", "رمز عبور خیلی کوتاه است؛ حداقل ۸ نویسه وارد کنید."),
+    ("too common", "این رمز عبور خیلی رایج و قابل حدس است؛ رمز دیگری انتخاب کنید."),
+    ("entirely numeric", "رمز عبور نمی‌تواند فقط از عدد تشکیل شده باشد."),
+    ("too similar", "رمز عبور بیش از حد شبیه نام کاربری یا ایمیل شماست."),
+)
+
+
+def _fa_password_errors(exc):
+    messages = []
+    for msg in getattr(exc, "messages", [str(exc)]):
+        fa = next((fa for key, fa in _PASSWORD_ERROR_FA if key in str(msg)), None)
+        messages.append(fa or str(msg))
+    return messages
+
+
+class UserSerializer(serializers.ModelSerializer):
+    favorite_genres = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Genre.objects.all(), required=False
+    )
+
+    class Meta:
+        model = User
+        fields = (
+            "id", "phone", "email", "username", "avatar",
+            "is_vip", "is_staff", "is_superuser", "is_active", "favorite_genres",
+        )
+        read_only_fields = ("is_vip", "is_staff", "is_superuser", "is_active")
+
+
+class UserUpdateSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, required=False)
+    password2 = serializers.CharField(write_only=True, required=False)
+    old_password = serializers.CharField(write_only=True, required=False)
+    favorite_genres = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=Genre.objects.all(), required=False
+    )
+
+    class Meta:
+        model = User
+        fields = (
+            "username", "avatar", "favorite_genres", "phone",
+            "password", "password2", "old_password",
+        )
+
+    def validate(self, data):
+        password = data.get("password")
+        password2 = data.get("password2")
+        old_password = data.get("old_password")
+
+        if password or password2:
+            if not password or not password2:
+                raise serializers.ValidationError(
+                    {"password": "هر دو فیلد password و password2 الزامی است."}
+                )
+            if password != password2:
+                raise serializers.ValidationError(
+                    {"password2": "پسوردها با هم مطابقت ندارند."}
+                )
+            if not old_password:
+                raise serializers.ValidationError(
+                    {"old_password": "برای تغییر پسورد، وارد کردن پسورد فعلی الزامی است."}
+                )
+            if not self.instance.check_password(old_password):
+                raise serializers.ValidationError(
+                    {"old_password": "پسورد فعلی صحیح نیست."}
+                )
+            validate_password(password, self.instance)
+
+        return data
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop("password", None)
+        validated_data.pop("password2", None)
+        validated_data.pop("old_password", None)
+        genres = validated_data.pop("favorite_genres", None)
+
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if genres is not None:
+            instance.favorite_genres.set(genres)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        return instance
+
+
+class UserRegisterSerializer(serializers.ModelSerializer):
+    first_name = serializers.CharField(required=False, allow_blank=True)
+    last_name = serializers.CharField(required=False, allow_blank=True)
+    phone = serializers.CharField(required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True, required=True)
+    password2 = serializers.CharField(write_only=True, required=True)
+    username = serializers.CharField(
+        max_length=150,
+        error_messages={
+            "required": "نام کاربری الزامی است.",
+            "blank": "نام کاربری الزامی است.",
+            "unique": "این نام کاربری قبلاً ثبت شده است؛ نام دیگری انتخاب کنید یا وارد شوید.",
+        },
+    )
+    email = serializers.EmailField(
+        error_messages={
+            "required": "ایمیل الزامی است.",
+            "blank": "ایمیل الزامی است.",
+            "invalid": "ایمیل معتبر نیست.",
+            "unique": "این ایمیل قبلاً ثبت شده است؛ اگر حساب دارید وارد شوید.",
+        },
+    )
+
+    def validate_username(self, value):
+        value = value.strip()
+        if User.objects.filter(username__iexact=value).exists():
+            raise serializers.ValidationError(
+                "این نام کاربری قبلاً ثبت شده است؛ نام دیگری انتخاب کنید یا وارد شوید."
+            )
+        return value
+
+    def validate_email(self, value):
+        value = value.strip()
+        if value and User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError(
+                "این ایمیل قبلاً ثبت شده است؛ اگر حساب دارید وارد شوید."
+            )
+        return value
+
+    def validate_password(self, value):
+        try:
+            validate_password(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(_fa_password_errors(exc))
+        return value
+
+    class Meta:
+        model = User
+        fields = [
+            "id", "first_name", "last_name", "username",
+            "password", "password2", "email", "avatar", "phone",
+        ]
+        read_only_fields = ["id"]
+
+    def validate(self, data):
+        if data["password"] != data["password2"]:
+            raise serializers.ValidationError({"password2": "پسوردها با هم مطابقت ندارند."})
+        return data
+
+    def create(self, validated_data):
+        validated_data.pop("password2")
+        return User.objects.create_user(**validated_data)
+
+
+class UserListItemSerializer(serializers.ModelSerializer):
+    content_object = serializers.SerializerMethodField()
+    user_list = serializers.PrimaryKeyRelatedField(
+        queryset=UserList.objects.all(), required=False
+    )
+
+    class Meta:
+        model = UserListItem
+        fields = ("id", "user_list", "content_type", "object_id", "content_object", "created_at")
+
+    def validate_user_list(self, value):
+        request = self.context.get("request")
+        if request and value.user_id != request.user.id:
+            raise serializers.ValidationError("این لیست متعلق به شما نیست.")
+        return value
+
+    def validate_content_type(self, value):
+        if value.model not in UserListItem.ALLOWED_MODELS:
+            raise serializers.ValidationError("نوع محتوا مجاز نیست.")
+        return value
+
+    def get_content_object(self, obj) -> dict:
+        return {
+            "id": obj.object_id,
+            "type": obj.content_type.model,
+            "title": str(obj.content_object),
+        }
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField(required=True)
+
+
+class UserListSerializer(serializers.ModelSerializer):
+    items = UserListItemSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = UserList
+        fields = ("id", "title", "is_public", "items", "created_at")
+
+
+class MovieUserStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MovieUserStatus
+        fields = ("id", "movie", "status", "created_at")
+
+
+class SeriesUserStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SeriesUserStatus
+        fields = ("id", "series", "status", "created_at")
+
+
+class EpisodeWatchStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EpisodeWatchStatus
+        fields = ("id", "episode", "watched_at")

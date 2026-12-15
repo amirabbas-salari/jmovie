@@ -11,9 +11,7 @@ const formatRuntime = (min) => {
   const h = Math.floor(min / 60);
   const m = min % 60;
 
-  return [h ? `${h}h` : "", m ? `${m}m` : ""]
-    .filter(Boolean)
-    .join(" ");
+  return [h ? `${h}h` : "", m ? `${m}m` : ""].filter(Boolean).join(" ");
 };
 
 // خلاصه‌سازی بازدید
@@ -23,10 +21,7 @@ const formatViews = (n) => {
   return String(n ?? 0);
 };
 
-const HeroSection = ({
-  movies = [],
-  interval = 6000,
-}) => {
+const HeroSection = ({ movies = [], interval = 6000 }) => {
   const navigate = useNavigate();
 
   const [active, setActive] = useState(0);
@@ -48,9 +43,7 @@ const HeroSection = ({
       setFade(false);
 
       setTimeout(() => {
-        setActive(
-          ((index % total) + total) % total
-        );
+        setActive(((index % total) + total) % total);
 
         setFade(true);
       }, 300);
@@ -66,40 +59,23 @@ const HeroSection = ({
     }, interval);
 
     return () => clearInterval(timer);
-  }, [
-    total,
-    interval,
-    paused,
-    goTo,
-  ]);
+  }, [total, interval, paused, goTo]);
 
   if (!total) return null;
 
   const main = movies[active];
 
-  const bg =
-    main.backdrop_url || main.poster_url;
+  const bg = main.backdrop_url || main.poster_url;
 
-  const runtime = formatRuntime(
-    main.runtime
-  );
+  const runtime = formatRuntime(main.runtime);
 
-  const stacked = [1, 2, 3].map(
-    (o) =>
-      movies[
-        (active + o) % total
-      ]
-  );
+  const stacked = [1, 2, 3].map((o) => movies[(active + o) % total]);
 
   return (
     <section
       dir="ltr"
-      onMouseEnter={() =>
-        setPaused(true)
-      }
-      onMouseLeave={() =>
-        setPaused(false)
-      }
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
       className="
         relative
         w-full
@@ -118,11 +94,7 @@ const HeroSection = ({
           inset-0
           transition-opacity
           duration-700
-          ${
-            fade
-              ? "opacity-100"
-              : "opacity-0"
-          }
+          ${fade ? "opacity-100" : "opacity-0"}
         `}
       >
         <img
@@ -184,11 +156,7 @@ const HeroSection = ({
             sm:max-w-xl
             transition-all
             duration-500
-            ${
-              fade
-                ? "opacity-100"
-                : "opacity-0 translate-y-6"
-            }
+            ${fade ? "opacity-100" : "opacity-0 translate-y-6"}
           `}
         >
           <div dir="rtl" className="mb-5 flex flex-wrap items-center gap-2">
@@ -196,9 +164,7 @@ const HeroSection = ({
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
               پیشنهاد امروز
             </span>
-            <span className="chip">
-              {main.type === "series" ? "سریال" : "فیلم"}
-            </span>
+            <span className="chip">{main.type === "series" ? "سریال" : "فیلم"}</span>
             {main.year && <span className="chip">{main.year}</span>}
           </div>
 
@@ -218,9 +184,7 @@ const HeroSection = ({
             {main.original_title}
           </h1>
 
-          <p className="text-gray-400 text-xs sm:text-sm italic mb-4">
-            {main.title}
-          </p>
+          <p className="text-gray-400 text-xs sm:text-sm italic mb-4">{main.title}</p>
 
           {/* META */}
           <div
@@ -240,31 +204,16 @@ const HeroSection = ({
                 IMDb
               </span>
 
-              <span className="text-white">
-                {main.imdb_rating}
-              </span>
+              <span className="text-white">{main.imdb_rating}</span>
             </span>
 
             {main.release_date && (
-              <span className="text-gray-300">
-                {String(
-                  main.release_date
-                ).slice(0, 4)}
-              </span>
+              <span className="text-gray-300">{String(main.release_date).slice(0, 4)}</span>
             )}
 
-            {runtime && (
-              <span className="text-gray-300">
-                {runtime}
-              </span>
-            )}
+            {runtime && <span className="text-gray-300">{runtime}</span>}
 
-            <span className="text-gray-400">
-              👁{" "}
-              {formatViews(
-                main.views
-              )}
-            </span>
+            <span className="text-gray-400">👁 {formatViews(main.views)}</span>
           </div>
 
           {/* TAGS */}
@@ -310,11 +259,7 @@ const HeroSection = ({
           {/* ACTIONS */}
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <button
-              onClick={() =>
-                navigate(
-                  `/${main.type || "movie"}/${main.slug}`
-                )
-              }
+              onClick={() => navigate(`/${main.type || "movie"}/${main.slug}`)}
               // className="
               //   w-full
               //   sm:w-auto
@@ -333,19 +278,17 @@ const HeroSection = ({
 
               className="btn-brand group relative flex-1 overflow-hidden px-5 py-3 text-sm sm:flex-none sm:px-7 sm:py-3.5 sm:text-base"
             >
-              <span className="absolute inset-0 -translate-x-full bg-gradient-to-r
+              <span
+                className="absolute inset-0 -translate-x-full bg-gradient-to-r
                 from-transparent via-white/25 to-transparent
-                transition-transform duration-700 group-hover:translate-x-full" />
+                transition-transform duration-700 group-hover:translate-x-full"
+              />
               <FiPlay className="fill-current" />
               تماشا و جزئیات
             </button>
 
             <button
-              onClick={() =>
-                navigate(
-                  `/${main.type || "movie"}/${main.slug}`
-                )
-              }
+              onClick={() => navigate(`/${main.type || "movie"}/${main.slug}`)}
               className="btn-ghost flex-1 px-6 py-3 text-sm sm:flex-none sm:text-base"
             >
               <FiInfo />
@@ -361,11 +304,7 @@ const HeroSection = ({
           {stacked[0] && (
             <PosterCard
               movie={stacked[0]}
-              onClick={() =>
-                goTo(
-                  active + 1
-                )
-              }
+              onClick={() => goTo(active + 1)}
               className="
                 absolute
                 left-0
@@ -380,11 +319,7 @@ const HeroSection = ({
           {stacked[1] && (
             <PosterCard
               movie={stacked[1]}
-              onClick={() =>
-                goTo(
-                  active + 2
-                )
-              }
+              onClick={() => goTo(active + 2)}
               className="
                 absolute
                 left-1/2
@@ -399,11 +334,7 @@ const HeroSection = ({
           {stacked[2] && (
             <PosterCard
               movie={stacked[2]}
-              onClick={() =>
-                goTo(
-                  active + 3
-                )
-              }
+              onClick={() => goTo(active + 3)}
               className="
                 absolute
                 right-0
@@ -429,19 +360,11 @@ const HeroSection = ({
           gap-2
         "
       >
-        {movies.map(
-          (
-            movie,
-            i
-          ) => (
-            <button
-              key={
-                movie.id
-              }
-              onClick={() =>
-                goTo(i)
-              }
-              className={`
+        {movies.map((movie, i) => (
+          <button
+            key={movie.id}
+            onClick={() => goTo(i)}
+            className={`
                 h-1.5
                 rounded-full
                 transition-all
@@ -451,19 +374,14 @@ const HeroSection = ({
                     : "w-3 bg-white/30 hover:bg-white/60"
                 }
               `}
-            />
-          )
-        )}
+          />
+        ))}
       </div>
     </section>
   );
 };
 
-const PosterCard = ({
-  movie,
-  onClick,
-  className,
-}) => (
+const PosterCard = ({ movie, onClick, className }) => (
   <button
     onClick={onClick}
     className={`
@@ -476,10 +394,7 @@ const PosterCard = ({
     `}
   >
     <img
-      src={posterImage(
-        movie.poster_url ||
-        movie.backdrop_url
-      )}
+      src={posterImage(movie.poster_url || movie.backdrop_url)}
       alt={movie.title}
       loading="lazy"
       decoding="async"

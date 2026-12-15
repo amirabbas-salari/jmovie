@@ -1,12 +1,9 @@
-import api from "./api"; // همون اینستنس axios با اینترسپتورها
+import api from "./api";
 
 export async function fetchFilterOptions() {
-  const { data } = await api.get("/movies/");
+  const { data } = await api.get("/genres/");
+  const genres = Array.isArray(data) ? data : (data?.results ?? []);
   return {
-    years: data.years ?? [],
-    countries: data.countries ?? [],
-    actors: data.actors ?? [],
-    directors: data.directors ?? [],
-    genres: data.genres ?? [],
+    genres,
   };
 }

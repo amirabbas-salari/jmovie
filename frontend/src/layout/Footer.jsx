@@ -12,13 +12,7 @@ import {
   Heart,
   UserRound,
 } from "lucide-react";
-import {
-  FaInstagram,
-  FaTelegramPlane,
-  FaYoutube,
-  FaLinkedinIn,
-  FaFacebookF,
-} from "react-icons/fa";
+import { FaInstagram, FaTelegramPlane, FaYoutube, FaLinkedinIn, FaFacebookF } from "react-icons/fa";
 
 // لینک‌های شبکه‌های اجتماعی
 const socials = [
@@ -78,8 +72,14 @@ export default function MainFooter() {
       className="relative mt-0 overflow-x-hidden border-t border-white/[0.08] bg-[#0a0510]/70 text-zinc-300"
     >
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-l from-transparent via-rose-400/70 to-transparent" />
-      <div aria-hidden className="pointer-events-none absolute -top-24 right-[12%] h-48 w-48 rounded-full bg-rose-600/10 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 left-[8%] h-48 w-48 rounded-full bg-fuchsia-600/10 blur-3xl" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 right-[12%] h-48 w-48 rounded-full bg-rose-600/10 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-24 left-[8%] h-48 w-48 rounded-full bg-fuchsia-600/10 blur-3xl"
+      />
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-14">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           {/* ==================== برند ==================== */}
@@ -88,11 +88,7 @@ export default function MainFooter() {
               to="/"
               className="inline-flex w-full flex-wrap items-center justify-center gap-2 sm:justify-start"
             >
-              <img
-                src="/Logo-red.svg"
-                alt="لوگو"
-                className="h-14 w-auto shrink-0 sm:h-16"
-              />
+              <img src="/Logo-red.svg" alt="لوگو" className="h-14 w-auto shrink-0 sm:h-16" />
 
               <span className="text-3xl font-black text-white sm:text-4xl">
                 مووی<span className="text-gradient">ورس</span>
@@ -100,8 +96,8 @@ export default function MainFooter() {
             </Link>
 
             <p className="mt-4 max-w-full text-center text-sm leading-7 text-zinc-400 sm:max-w-sm sm:text-right">
-              بزرگ‌ترین مرجع دانلود و تماشای آنلاین فیلم و سریال با کیفیت
-              بالا. هر روز با جدیدترین‌ها همراهت هستیم.
+              بزرگ‌ترین مرجع دانلود و تماشای آنلاین فیلم و سریال با کیفیت بالا. هر روز با
+              جدیدترین‌ها همراهت هستیم.
             </p>
 
             {/* ==================== خبرنامه ==================== */}
@@ -187,24 +183,16 @@ export default function MainFooter() {
       {/* ==================== پایین فوتر ==================== */}
       <div className="relative border-t border-white/[0.08] bg-black/25">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-5 text-center text-xs text-zinc-500 sm:flex-row sm:px-6 sm:text-right">
-          <p>
-            © {new Date().getFullYear()} مووی ورس — تمامی حقوق محفوظ است.
-          </p>
+          <p>© {new Date().getFullYear()} مووی ورس — تمامی حقوق محفوظ است.</p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <Link
-              to="/support"
-              className="transition hover:text-zinc-300"
-            >
+            <Link to="/support" className="transition hover:text-zinc-300">
               پشتیبانی
             </Link>
 
             <span className="hidden h-1 w-1 rounded-full bg-zinc-600 sm:block" />
 
-            <Link
-              to="/faq"
-              className="transition hover:text-zinc-300"
-            >
+            <Link to="/faq" className="transition hover:text-zinc-300">
               سوالات متداول
             </Link>
           </div>

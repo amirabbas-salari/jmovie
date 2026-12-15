@@ -3,7 +3,7 @@ import { FiChevronRight, FiChevronLeft } from "react-icons/fi";
 import MediaCard from "./MediaCard";
 import SectionHeader from "../ui/SectionHeader";
 
-export default function MediaRow({ title, media = [], onSeeAll, type="media" }) {
+export default function MediaRow({ title, media = [], onSeeAll, type = "media" }) {
   const scrollRef = useRef(null);
 
   const scroll = (dir) => {
@@ -20,11 +20,16 @@ export default function MediaRow({ title, media = [], onSeeAll, type="media" }) 
     <section dir="rtl" className="cv-auto relative w-full py-6 text-white">
       <SectionHeader
         title={title}
-        eyebrow={type === "series" ? "سریال‌های منتخب" : type === "movie" ? "فیلم‌های منتخب" : "منتخب مووی‌ورس"}
+        eyebrow={
+          type === "series"
+            ? "سریال‌های منتخب"
+            : type === "movie"
+              ? "فیلم‌های منتخب"
+              : "منتخب مووی‌ورس"
+        }
         onSeeAll={onSeeAll}
       />
 
-      
       {/* لیست + دکمه‌های ناوبری */}
       <div className="group/row relative">
         {/* دکمه راست (در RTL یعنی قبلی‌ها) */}

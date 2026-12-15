@@ -1,8 +1,18 @@
-import { useEffect, useRef, useState } from "react"
-import { Link, useLocation, useNavigate } from "react-router-dom"
-import { Clapperboard, Film, Home, Layers, Loader2, Popcorn, Search, Ticket, Tv } from "lucide-react"
-import api from "../services/api"
-import { useSeo } from "../seo/useSeo"
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  Clapperboard,
+  Film,
+  Home,
+  Layers,
+  Loader2,
+  Popcorn,
+  Search,
+  Ticket,
+  Tv,
+} from "lucide-react";
+import { searchCatalog } from "../services/catalogService";
+import { useSeo } from "../seo/useSeo";
 
 // صفحه‌ی ۴۰۴ با تم سینمایی سایت: پس‌زمینه‌ی تیره‌ی برند (#08040d)،
 // قرمز برند، فونت وزیرمتن و حال‌وهوای «فیلم گمشده».
@@ -11,17 +21,20 @@ const QUICK_LINKS = [
   { to: "/movies", label: "فیلم‌ها", icon: Film },
   { to: "/series", label: "سریال‌ها", icon: Tv },
   { to: "/collection", label: "مجموعه‌ها", icon: Layers },
-]
+];
 
 function FilmStrip({ side }) {
   // نوار فیلم تزئینی در دو لبه‌ی صفحه
   return (
-    <div aria-hidden className={`pointer-events-none absolute top-0 hidden h-full w-10 flex-col items-center gap-4 py-4 opacity-[0.13] md:flex ${side === "right" ? "right-3" : "left-3"}`}>
+    <div
+      aria-hidden
+      className={`pointer-events-none absolute top-0 hidden h-full w-10 flex-col items-center gap-4 py-4 opacity-[0.13] md:flex ${side === "right" ? "right-3" : "left-3"}`}
+    >
       {Array.from({ length: 14 }).map((_, i) => (
         <span key={i} className="h-6 w-5 shrink-0 rounded-[4px] bg-white" />
       ))}
     </div>
-  )
+  );
 }
 
 export default function NotFound() {
@@ -29,56 +42,78 @@ export default function NotFound() {
     title: "صفحه پیدا نشد (۴۰۴) | مووی‌ورس",
     description: "این صفحه وجود ندارد؛ از جستجوی مووی‌ورس فیلم یا سریال موردنظرتان را پیدا کنید.",
     noindex: true,
-  })
+  });
 
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [query, setQuery] = useState("")
-  const [results, setResults] = useState({ movies: [], series: [], people: [] })
-  const [searching, setSearching] = useState(false)
-  const [searched, setSearched] = useState(false)
-  const inputRef = useRef(null)
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState({ movies: [], series: [], people: [] });
+  const [searching, setSearching] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const inputRef = useRef(null);
 
-  useEffect(() => { inputRef.current?.focus() }, [])
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
 
   // جستجوی زنده با همان API جستجوی سراسری سایت
   useEffect(() => {
-    if (!query.trim()) {
-      setResults({ movies: [], series: [], people: [] })
-      setSearched(false)
-      return
-    }
+    if (!query.trim()) return undefined;
+    const controller = new AbortController();
     const t = setTimeout(async () => {
       try {
-        setSearching(true)
-        const { data } = await api.get("/search/", { params: { q: query.trim() } })
+        setSearching(true);
+        const data = await searchCatalog(query.trim(), { signal: controller.signal });
         setResults({
           movies: data.movies ?? [],
           series: data.series ?? [],
           people: data.people ?? [],
-        })
-        setSearched(true)
-      } catch {
-        setResults({ movies: [], series: [], people: [] })
-        setSearched(true)
+        });
+        setSearched(true);
+      } catch (err) {
+        if (err?.name !== "CanceledError" && err?.code !== "ERR_CANCELED") {
+          setResults({ movies: [], series: [], people: [] });
+          setSearched(true);
+        }
       } finally {
-        setSearching(false)
+        if (!controller.signal.aborted) setSearching(false);
       }
-    }, 350)
-    return () => clearTimeout(t)
-  }, [query])
+    }, 350);
+    return () => {
+      clearTimeout(t);
+      controller.abort();
+    };
+  }, [query]);
+
+  const activeResults = query.trim() ? results : { movies: [], series: [], people: [] };
+  const showDropdown = Boolean(query.trim()) && searched;
 
   const suggestions = [
-    ...results.movies.slice(0, 3).map((m) => ({ ...m, _to: `/movie/${m.slug}`, _kind: "فیلم" })),
-    ...results.series.slice(0, 3).map((s) => ({ ...s, _to: `/series/${s.slug}`, _kind: "سریال" })),
-    ...results.people.slice(0, 2).map((p) => ({ ...p, name: p.name, _to: `/person/${p.slug}`, _kind: "شخص" })),
-  ]
+    ...activeResults.movies
+      .slice(0, 3)
+      .map((m) => ({ ...m, _to: `/movie/${m.slug}`, _kind: "فیلم" })),
+    ...activeResults.series
+      .slice(0, 3)
+      .map((s) => ({ ...s, _to: `/series/${s.slug}`, _kind: "سریال" })),
+    ...activeResults.people
+      .slice(0, 2)
+      .map((p) => ({ ...p, name: p.name, _to: `/person/${p.slug}`, _kind: "شخص" })),
+  ];
 
   return (
-    <div dir="rtl" className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-b from-black via-[#140708] to-[#08040d] px-4 py-16 font-sans text-zinc-100">
+    <div
+      dir="rtl"
+      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-b from-black via-[#140708] to-[#08040d] px-4 py-16 font-sans text-zinc-100"
+    >
       {/* هاله‌های نور قرمز برند */}
-      <div aria-hidden className="pointer-events-none absolute -top-32 right-1/4 h-96 w-96 rounded-full bg-red-700/20 blur-[120px]" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-rose-900/25 blur-[130px]" />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-32 right-1/4 h-96 w-96 rounded-full bg-red-700/20 blur-[120px]"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -bottom-40 left-1/4 h-96 w-96 rounded-full bg-rose-900/25 blur-[130px]"
+      />
       <FilmStrip side="right" />
       <FilmStrip side="left" />
 
@@ -98,10 +133,13 @@ export default function NotFound() {
           صفحه‌ای که دنبالش بودی پیدا نشد
         </h2>
         <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-zinc-400">
-          انگار این صحنه از نسخه‌ی نهایی حذف شده؛ شاید آدرس را اشتباه نوشته‌ای
-          یا این صفحه جابه‌جا شده است. آدرس واردشده:
+          انگار این صحنه از نسخه‌ی نهایی حذف شده؛ شاید آدرس را اشتباه نوشته‌ای یا این صفحه جابه‌جا
+          شده است. آدرس واردشده:
         </p>
-        <p dir="ltr" className="mx-auto mt-2 w-fit max-w-full truncate rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-xs text-zinc-500">
+        <p
+          dir="ltr"
+          className="mx-auto mt-2 w-fit max-w-full truncate rounded-lg border border-white/10 bg-white/5 px-3 py-1 text-xs text-zinc-500"
+        >
           {location.pathname}
         </p>
 
@@ -112,9 +150,16 @@ export default function NotFound() {
             <input
               ref={inputRef}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setQuery(val);
+                if (!val.trim()) {
+                  setResults({ movies: [], series: [], people: [] });
+                  setSearched(false);
+                }
+              }}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && suggestions[0]) navigate(suggestions[0]._to)
+                if (e.key === "Enter" && suggestions[0]) navigate(suggestions[0]._to);
               }}
               placeholder="اسم فیلم، سریال یا بازیگر را جستجو کن..."
               className="min-w-0 flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
@@ -122,18 +167,29 @@ export default function NotFound() {
             {searching && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-red-400" />}
           </div>
 
-          {searched && (
+          {showDropdown && (
             <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-2xl border border-white/10 bg-zinc-900/95 text-right shadow-2xl backdrop-blur-xl">
               {suggestions.length === 0 ? (
-                <p className="px-4 py-3.5 text-sm text-zinc-500">چیزی با این اسم پیدا نشد؛ یک اسم دیگر را امتحان کن.</p>
+                <p className="px-4 py-3.5 text-sm text-zinc-500">
+                  چیزی با این اسم پیدا نشد؛ یک اسم دیگر را امتحان کن.
+                </p>
               ) : (
                 <ul className="divide-y divide-white/5">
                   {suggestions.map((item) => (
                     <li key={`${item._kind}-${item.id}`}>
-                      <Link to={item._to} className="flex items-center gap-3 px-4 py-3 transition hover:bg-white/5">
-                        <span className="rounded-md bg-red-600/15 px-2 py-0.5 text-[11px] font-medium text-red-300">{item._kind}</span>
-                        <span className="min-w-0 flex-1 truncate text-sm text-zinc-100">{item.title || item.name}</span>
-                        {item.year && <span className="text-[11px] text-zinc-500">{item.year}</span>}
+                      <Link
+                        to={item._to}
+                        className="flex items-center gap-3 px-4 py-3 transition hover:bg-white/5"
+                      >
+                        <span className="rounded-md bg-red-600/15 px-2 py-0.5 text-[11px] font-medium text-red-300">
+                          {item._kind}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-zinc-100">
+                          {item.title || item.name}
+                        </span>
+                        {item.year && (
+                          <span className="text-[11px] text-zinc-500">{item.year}</span>
+                        )}
                       </Link>
                     </li>
                   ))}
@@ -168,5 +224,5 @@ export default function NotFound() {
         </p>
       </main>
     </div>
-  )
+  );
 }

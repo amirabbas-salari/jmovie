@@ -1,10 +1,20 @@
-import { NavLink } from "react-router-dom"
+import { NavLink } from "react-router-dom";
 import {
-  Bot, Clapperboard, Download, Film, History, LayoutDashboard, Layers,
-  MessageSquare, ShieldCheck, Tag, Users, X,
-} from "lucide-react"
-import { useAdmin } from "../context/AdminContext"
-import { P } from "../permissions"
+  Bot,
+  Clapperboard,
+  Download,
+  Film,
+  History,
+  LayoutDashboard,
+  Layers,
+  MessageSquare,
+  ShieldCheck,
+  Tag,
+  Users,
+  X,
+} from "lucide-react";
+import { useAdmin } from "@/admin/hooks/useAdmin";
+import { P } from "../permissions";
 
 // آیتم‌ها بر اساس مجوز کاربر فیلتر می‌شوند؛ سوپرادمین همه را می‌بیند.
 const NAV = [
@@ -20,15 +30,20 @@ const NAV = [
   { to: "/admin/users", label: "کاربران", icon: Users, perm: P.userView },
   { to: "/admin/roles", label: "نقش‌ها و دسترسی‌ها", icon: ShieldCheck, superOnly: true },
   { to: "/admin/audit-logs", label: "لاگ فعالیت‌ها", icon: History, superOnly: true },
-]
+];
 
 export default function AdminSidebar({ open, onClose }) {
-  const { can, isSuperAdmin, me } = useAdmin()
-  const items = NAV.filter((i) => (i.superOnly ? isSuperAdmin : can(i.perm)))
+  const { can, isSuperAdmin, me } = useAdmin();
+  const items = NAV.filter((i) => (i.superOnly ? isSuperAdmin : can(i.perm)));
 
   return (
     <>
-      {open && <div onClick={onClose} className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden" />}
+      {open && (
+        <div
+          onClick={onClose}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+        />
+      )}
       <aside
         className={`fixed right-0 top-0 z-50 flex h-screen w-64 flex-col border-l border-white/10 bg-[#0b0b0e]/95 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0 ${
           open ? "translate-x-0" : "translate-x-full"
@@ -40,16 +55,22 @@ export default function AdminSidebar({ open, onClose }) {
           </span>
           <div className="leading-tight">
             <p className="text-sm font-bold text-zinc-100">جی‌مووی — مدیریت</p>
-            <p className="text-[11px] text-zinc-500">{isSuperAdmin ? "سوپرادمین" : me?.roles?.[0]?.name || "ادمین"}</p>
+            <p className="text-[11px] text-zinc-500">
+              {isSuperAdmin ? "سوپرادمین" : me?.roles?.[0]?.name || "ادمین"}
+            </p>
           </div>
-          <button onClick={onClose} className="ms-auto flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/5 lg:hidden" aria-label="بستن منو">
+          <button
+            onClick={onClose}
+            className="ms-auto flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/5 lg:hidden"
+            aria-label="بستن منو"
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
           {items.map((item) => {
-            const Icon = item.icon
+            const Icon = item.icon;
             return (
               <NavLink
                 key={item.to}
@@ -72,14 +93,15 @@ export default function AdminSidebar({ open, onClose }) {
                   </>
                 )}
               </NavLink>
-            )
+            );
           })}
         </nav>
 
         <div className="border-t border-white/10 p-3 text-[11px] leading-5 text-zinc-600">
-          سطح دسترسی شما توسط سوپرادمین تعیین می‌شود؛ بخش‌هایی که مجوزشان را ندارید نمایش داده نمی‌شوند.
+          سطح دسترسی شما توسط سوپرادمین تعیین می‌شود؛ بخش‌هایی که مجوزشان را ندارید نمایش داده
+          نمی‌شوند.
         </div>
       </aside>
     </>
-  )
+  );
 }

@@ -1,11 +1,6 @@
 import { useEffect } from "react";
 
-import {
-  DEFAULT_DESCRIPTION,
-  DEFAULT_KEYWORDS,
-  DEFAULT_OG_IMAGE,
-  absoluteUrl,
-} from "./site";
+import { DEFAULT_DESCRIPTION, DEFAULT_KEYWORDS, DEFAULT_OG_IMAGE, absoluteUrl } from "./site";
 
 function upsertMeta(attr, key, content) {
   if (content == null || content === "") return;
@@ -68,9 +63,7 @@ export function useSeo({
     upsertMeta(
       "name",
       "robots",
-      noindex
-        ? "noindex, nofollow"
-        : "index, follow, max-image-preview:large, max-snippet:-1"
+      noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large, max-snippet:-1"
     );
     upsertCanonical(canonical);
 

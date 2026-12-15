@@ -2,8 +2,7 @@ import { useRef } from "react";
 
 export default function GenreChips({ genres, active, onToggle }) {
   const scrollRef = useRef(null);
-  const scroll = (dir) =>
-    scrollRef.current?.scrollBy({ left: dir * 240, behavior: "smooth" });
+  const scroll = (dir) => scrollRef.current?.scrollBy({ left: dir * 240, behavior: "smooth" });
 
   return (
     <div className="flex items-center gap-3">
@@ -28,9 +27,11 @@ export default function GenreChips({ genres, active, onToggle }) {
               key={g}
               onClick={() => onToggle(g)}
               className={`shrink-0 rounded-full px-5 py-2 text-sm font-medium transition-all duration-300
-                ${isActive
-                  ? "bg-gradient-to-l from-fuchsia-500 to-pink-500 text-white shadow-lg shadow-fuchsia-500/30"
-                  : "border border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25 hover:text-white"}`}
+                ${
+                  isActive
+                    ? "bg-gradient-to-l from-fuchsia-500 to-pink-500 text-white shadow-lg shadow-fuchsia-500/30"
+                    : "border border-white/10 bg-white/[0.03] text-white/70 hover:border-white/25 hover:text-white"
+                }`}
             >
               {g}
             </button>

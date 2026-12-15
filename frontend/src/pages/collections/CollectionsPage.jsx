@@ -55,7 +55,6 @@ export default function CollectionsPage() {
     >
       {/* <SideImages /> */}
 
-
       {/* Hero Section */}
       <section className="px-4 pt-12 pb-8 sm:px-6 md:pt-16 md:pb-10 lg:px-10">
         <div className="mx-auto max-w-7xl">
@@ -66,21 +65,15 @@ export default function CollectionsPage() {
             </span>
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">
-            مجموعه‌ای منتخب از کالکشن‌های فیلم و سریال؛ از فرنچایزهای پرطرفدار
-            تا مجموعه‌های کلاسیک، همه در یک‌جا کنار هم چیده شده‌اند.
+            مجموعه‌ای منتخب از کالکشن‌های فیلم و سریال؛ از فرنچایزهای پرطرفدار تا مجموعه‌های کلاسیک،
+            همه در یک‌جا کنار هم چیده شده‌اند.
           </p>
 
           {/* Stats */}
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-            <StatCard
-              label="تعداد کل کالکشن‌ها"
-              value={pagination?.count ?? collections.length}
-            />
+            <StatCard label="تعداد کل کالکشن‌ها" value={pagination?.count ?? collections.length} />
             <StatCard label="نمایش داده‌شده" value={collections.length} />
-            <StatCard
-              label="شماره صفحه"
-              value={`${page} از ${pagination?.totalPages ?? 1}`}
-            />
+            <StatCard label="شماره صفحه" value={`${page} از ${pagination?.totalPages ?? 1}`} />
           </div>
         </div>
       </section>
@@ -135,9 +128,7 @@ export default function CollectionsPage() {
             <div className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-gradient-to-l from-red-500/10 to-fuchsia-500/10 p-4 backdrop-blur-xl">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
               <div>
-                <p className="text-sm font-semibold text-red-300">
-                  خطا در دریافت اطلاعات
-                </p>
+                <p className="text-sm font-semibold text-red-300">خطا در دریافت اطلاعات</p>
                 <p className="mt-1 text-sm text-white/60">
                   {typeof error === "string"
                     ? error

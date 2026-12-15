@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 import { FiChevronRight, FiChevronLeft } from "react-icons/fi";
 import SectionHeader from "../ui/SectionHeader";
 import { profileImage } from "../../utils/image";
@@ -13,14 +13,18 @@ const Avatar = ({ person }) => {
       navigate(`/person/${person.slug}`);
     } else {
       // اگر slug نداشت، از id یا name استفاده کنید
-      const slug = person.name?.toLowerCase().replace(/\s+/g, '-') + "-" + person.tmdb_id || `person-${person.id}`; //TODO
+      const slug =
+        person.name?.toLowerCase().replace(/\s+/g, "-") + "-" + person.tmdb_id ||
+        `person-${person.id}`; //TODO
       navigate(`/person/${slug}`);
     }
   };
 
-
   return (
-    <div onClick={handleClick} className="group flex w-24 shrink-0 cursor-pointer flex-col items-center gap-2.5 text-center">
+    <div
+      onClick={handleClick}
+      className="group flex w-24 shrink-0 cursor-pointer flex-col items-center gap-2.5 text-center"
+    >
       <div className="rounded-full bg-gradient-to-br from-rose-500 via-fuchsia-500 to-violet-600 p-[2px] shadow-glow-sm transition-transform duration-300 group-hover:-translate-y-1">
         <div className="h-24 w-24 overflow-hidden rounded-full border-2 border-[#120818] bg-white/5">
           {person.profile_image || person.profile_image_url ? (
@@ -42,21 +46,16 @@ const Avatar = ({ person }) => {
       </div>
 
       <div>
-        <p className="text-sm font-bold text-white transition-colors group-hover:text-rose-200">{person.name}</p>
-        {person.character && (
-          <p className="mt-0.5 text-xs text-zinc-500">{person.character}</p>
-        )}
+        <p className="text-sm font-bold text-white transition-colors group-hover:text-rose-200">
+          {person.name}
+        </p>
+        {person.character && <p className="mt-0.5 text-xs text-zinc-500">{person.character}</p>}
       </div>
     </div>
   );
-}
+};
 
-const CastSection = ({
-  cast = [],
-  director,
-  onSeeAll,
-  title = "بازیگران",
-}) => {
+const CastSection = ({ cast = [], director, onSeeAll, title = "بازیگران" }) => {
   const scrollRef = useRef(null);
 
   const scroll = (dir) => {
@@ -73,14 +72,12 @@ const CastSection = ({
 
   return (
     <section dir="rtl" className="cv-auto">
-
       <SectionHeader
         title={title}
         eyebrow="چهره‌های محبوب"
         onSeeAll={onSeeAll}
         className="px-6 sm:px-10 lg:px-16"
       />
-
 
       <div className="flex flex-col gap-6 md:flex-row md:items-start">
         {/* بازیگران */}
@@ -117,28 +114,21 @@ const CastSection = ({
                 className="flex gap-5 overflow-x-auto scroll-smooth pb-3 pr-16 pl-2 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]"
               >
                 {cast.map((person) => (
-                  <div
-                    key={person.slug ?? person.name}
-                    className="flex-shrink-0"
-                  >
+                  <div key={person.slug ?? person.name} className="flex-shrink-0">
                     <Avatar person={person} />
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <p className="text-sm text-gray-500">
-              اطلاعات بازیگران ثبت نشده.
-            </p>
+            <p className="text-sm text-gray-500">اطلاعات بازیگران ثبت نشده.</p>
           )}
         </div>
 
         {/* کارگردان */}
         {director && (
           <div className="flex flex-shrink-0 flex-col items-center justify-center gap-2 rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur-md md:w-48">
-            <span className="text-xs font-medium text-rose-300">
-              کارگردان
-            </span>
+            <span className="text-xs font-medium text-rose-300">کارگردان</span>
 
             <Avatar person={director} />
           </div>

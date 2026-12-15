@@ -1,4 +1,6 @@
-import api from "../../services/api";
+import { getSeries, listSeries } from "../../services/catalogService";
+import { createComment, listComments } from "../../services/commentsService";
+import { useAuth } from "@/hooks/useAuth";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -17,7 +19,18 @@ import { breadcrumbJsonLd, seriesJsonLd } from "../../seo/jsonLd";
 const SeriesDetails = () => {
   const navigate = useNavigate();
   const { slug } = useParams();
-  const [series, setSeries] = useState(null);
+  const { user } = useAuth();
+  const [seriesState, setSeriesState] = useState({
+    slug: null,
+    series: null,
+    suggestions: [],
+    comments: [],
+  });
+
+  const series = seriesState.slug === slug ? seriesState.series : null;
+  const suggestions = seriesState.slug === slug ? seriesState.suggestions : [];
+  const comments = seriesState.slug === slug ? seriesState.comments : [];
+  const loading = seriesState.slug !== slug;
 
   // سئو: تایتل/دیسکریپشن هدفمند برای «دانلود سریال X» + داده‌ی ساخت‌یافته
   useSeo({
@@ -44,65 +57,83 @@ const SeriesDetails = () => {
         ]
       : undefined,
   });
-  const [suggestions, setSuggestions] = useState([]);
-  const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
-
 
   // ارسال کامنت جدید
   const handleAddComment = async (text) => {
     if (!text?.trim() || !series?.id) return;
-    try {
-      const res = await api.post(`/comments/`, {
-        series: series.id,
-        text: text.trim(),
-      });
-      setComments((prev) => [res.data, ...prev]);
-    } catch (e) {
-      console.error("Add comment failed", e);
-    }
+    const created = await createComment({
+      contentType: "series",
+      objectId: series.id,
+      text,
+    });
+    const newComment = {
+      ...created,
+      user: {
+        id: user?.id,
+        username: user?.username || "شما",
+        avatar: user?.avatar || null,
+      },
+    };
+    setSeriesState((prev) => ({
+      ...prev,
+      comments: [newComment, ...prev.comments],
+    }));
   };
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setSuggestions([]);
-    setComments([]);
 
-    api
-      .get(`/series/${slug}/`)
-      .then(async (res) => {
+    getSeries(slug)
+      .then(async (raw) => {
         if (!alive) return;
-        const data = normalize(res.data);
-        setSeries(data);
+        const data = normalize(raw);
+        setSeriesState({
+          slug,
+          series: data,
+          suggestions: [],
+          comments: [],
+        });
 
-        // --- کامنت‌ها ---
-        try {
-          const cm = await api.get(`/comments/`, {
-            params: { series: data.id, page_size: 50 },
-          });
-          const list = cm.data.results ?? cm.data ?? [];
-          if (alive) setComments(list);
-        } catch (e) {
-          console.error("Comments failed", e);
-        }
-
-        // --- پیشنهادها ---
         const g = data.genres?.[0]?.slug;
-        if (!g) return;
-        try {
-          const sug = await api.get(`/series/`, {
-            params: { genre: g, page_size: 8 },
-          });
-          const list = (sug.data.results ?? sug.data ?? []).filter(
-            (s) => s.slug !== slug
-          );
-          if (alive) setSuggestions(list);
-        } catch (e) {
-          console.error("Suggestions failed", e);
+        const [commentsRes, suggestionsRes] = await Promise.allSettled([
+          listComments({
+            contentType: "series",
+            objectId: data.id,
+          }),
+          g ? listSeries({ genre: g, page_size: 8 }) : Promise.resolve(null),
+        ]);
+
+        if (!alive) return;
+        if (commentsRes.status === "rejected") {
+          console.error("Comments failed", commentsRes.reason);
         }
+        if (suggestionsRes.status === "rejected") {
+          console.error("Suggestions failed", suggestionsRes.reason);
+        }
+
+        const commentsList = commentsRes.status === "fulfilled" ? commentsRes.value : [];
+        const rawSuggestions =
+          suggestionsRes.status === "fulfilled" && suggestionsRes.value
+            ? (suggestionsRes.value.results ?? suggestionsRes.value ?? [])
+            : [];
+        const suggestionsList = rawSuggestions.filter((s) => s.slug !== slug);
+
+        setSeriesState((prev) =>
+          prev.slug === slug
+            ? { ...prev, comments: commentsList, suggestions: suggestionsList }
+            : prev
+        );
       })
-      .finally(() => alive && setLoading(false));
+      .catch(() => {
+        if (alive) {
+          setSeriesState({
+            slug,
+            series: null,
+            suggestions: [],
+            comments: [],
+          });
+        }
+      });
 
     return () => {
       alive = false;
@@ -141,11 +172,7 @@ const SeriesDetails = () => {
           onSeeAll={() => navigate("/series")}
         />
 
-        <CommentsSection
-          comments={comments}
-          mediaId={series.id}
-          onAddComment={handleAddComment}
-        />
+        <CommentsSection comments={comments} mediaId={series.id} onAddComment={handleAddComment} />
       </div>
     </main>
   );

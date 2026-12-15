@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import api from "../services/api";
+import { listMediaEndpoint, searchMediaEndpoint } from "../services/catalogService";
 
 const PAGE_SIZE = 20;
 
@@ -10,8 +10,6 @@ function extractList(data) {
   return [];
 }
 
-// پاسخ جستجو می‌تواند یا آرایه‌ی مستقیم باشد (MovieSearchView/SeriesSearchView)
-// یا یک object با کلید movies/series (GlobalSearchView). این تابع هر دو حالت را پوشش می‌دهد.
 function extractSearchList(data, key) {
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.[key])) return data[key];
@@ -19,7 +17,7 @@ function extractSearchList(data, key) {
 }
 
 export default function useMediaList(endpoint, mapper) {
-  const [filters, setFilters] = useState({
+  const [filters, setFiltersState] = useState({
     query: "",
     year: "",
     country: "",
@@ -29,11 +27,8 @@ export default function useMediaList(endpoint, mapper) {
   });
 
   const [media, setMedia] = useState([]);
-
   const [loading, setLoading] = useState(false);
-
   const [error, setError] = useState(null);
-
   const [page, setPage] = useState(1);
 
   const [pagination, setPagination] = useState({
@@ -44,94 +39,77 @@ export default function useMediaList(endpoint, mapper) {
   });
 
   const timer = useRef(null);
-
-  // کلید مربوط به نوع مدیا در پاسخ GlobalSearchView (movies یا series)
   const searchKey = endpoint.replace(/\//g, "");
 
-  const fetchMedia = useCallback(async (f, currentPage, signal) => {
-    setLoading(true);
-    setError(null);
+  const setFilters = useCallback((updater) => {
+    setFiltersState(updater);
+    setPage(1);
+  }, []);
 
-    try {
-      const isSearch = !!f.query;
+  const fetchMedia = useCallback(
+    async (f, currentPage, signal) => {
+      setLoading(true);
+      setError(null);
 
-      const url = isSearch
-        ? `/search/${endpoint.replace("/", "")}`
-        : endpoint;
-
-      const { data } = await api.get(url, {
-        signal,
-        params: {
+      try {
+        const isSearch = Boolean(f.query);
+        const params = {
           q: f.query || undefined,
           page: currentPage,
           year: f.year || undefined,
           country: f.country || undefined,
           actor: f.actor || undefined,
           director: f.director || undefined,
-          genre__in: f.genres.length
-            ? f.genres.join(",")
-            : undefined,
-        },
-      });
+          genre__in: f.genres.length ? f.genres.join(",") : undefined,
+        };
 
-      let items;
-      let count;
-      let next = null;
-      let previous = null;
+        const data = isSearch
+          ? await searchMediaEndpoint(searchKey, params, { signal })
+          : await listMediaEndpoint(endpoint, params, { signal });
 
-      if (isSearch) {
-        // MovieSearchView/SeriesSearchView یک آرایه‌ی خام برمی‌گردانند و
-        // GlobalSearchView یک object با کلید movies/series برمی‌گرداند.
-        // هر دو حالت را پشتیبانی می‌کنیم و نتایج را از mapper عبور می‌دهیم
-        // تا فیلدها (poster, year, ...) دقیقاً مثل حالت غیرِ جستجو نرمال شوند.
-        const raw = extractSearchList(data, searchKey);
-        items = raw.map(mapper);
+        let items;
+        let count;
+        let next = null;
+        let previous = null;
 
-        // این ویوهای جستجو صفحه‌بندی سمت سرور ندارند (کل نتایج یک‌جا می‌آیند)
-        count = items.length;
-      } else {
-        items = extractList(data).map(mapper);
-        count = data?.count ?? items.length;
-        next = data?.next ?? null;
-        previous = data?.previous ?? null;
+        if (isSearch) {
+          const raw = extractSearchList(data, searchKey);
+          items = raw.map(mapper);
+          count = items.length;
+        } else {
+          items = extractList(data).map(mapper);
+          count = data?.count ?? items.length;
+          next = data?.next ?? null;
+          previous = data?.previous ?? null;
+        }
+
+        setMedia(items);
+        setPagination({
+          count,
+          next,
+          previous,
+          totalPages: Math.max(1, Math.ceil(count / PAGE_SIZE)),
+        });
+      } catch (err) {
+        if (
+          err?.name === "CanceledError" ||
+          err?.name === "AbortError" ||
+          err?.code === "ERR_CANCELED"
+        ) {
+          return;
+        }
+        setError(err?.response?.data?.detail ?? "خطا در دریافت اطلاعات");
+      } finally {
+        if (!signal?.aborted) {
+          setLoading(false);
+        }
       }
+    },
+    [endpoint, mapper, searchKey]
+  );
 
-      setMedia(items);
-
-      setPagination({
-        count,
-        next,
-        previous,
-        totalPages: Math.max(1, Math.ceil(count / PAGE_SIZE)),
-      });
-    } catch (err) {
-      setError(err?.response?.data?.detail ?? "خطا در دریافت اطلاعات");
-    } finally {
-      setLoading(false);
-    }
-  }, [endpoint, mapper, searchKey]);
-
-  /*
-   * هنگام تغییر فیلترها
-   * صفحه به ۱ برگردد.
-   */
-  useEffect(() => {
-    setPage(1);
-  }, [
-    filters.query,
-    filters.year,
-    filters.country,
-    filters.actor,
-    filters.director,
-    JSON.stringify(filters.genres),
-  ]);
-
-  /*
-   * دریافت اطلاعات
-   */
   useEffect(() => {
     const controller = new AbortController();
-
     clearTimeout(timer.current);
 
     timer.current = setTimeout(() => {
@@ -146,20 +124,12 @@ export default function useMediaList(endpoint, mapper) {
 
   return {
     media,
-
     filters,
-
     setFilters,
-
     loading,
-
     error,
-
     page,
-
     setPage,
-
     pagination,
-
   };
 }

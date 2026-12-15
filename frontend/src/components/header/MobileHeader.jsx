@@ -1,14 +1,14 @@
 import { Search, X } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "@/hooks/useTheme";
 import UserMenu from "./UserMenu";
 import SearchBar from "./SearchBar";
 
 export default function MobileHeader() {
   const { theme } = useTheme();
   const [searchOpen, setSearchOpen] = useState(false);
-  
 
   return (
     <header
@@ -39,7 +39,7 @@ export default function MobileHeader() {
         "
       >
         <span className="absolute inset-x-8 top-0 h-px bg-gradient-to-l from-transparent via-rose-300/70 to-transparent" />
-        <a href="/" className="flex items-center gap-2">
+        <Link to="/" className="flex items-center gap-2">
           <img
             src={theme === "dark" ? "/Logo-red.svg" : "/Logo-dark.svg"}
             className="h-10"
@@ -50,31 +50,23 @@ export default function MobileHeader() {
             مووی
             <span className="text-gradient">ورس</span>
           </span>
-        </a>
+        </Link>
 
         <div className="flex items-center gap-2">
-
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label={searchOpen ? "بستن جستجو" : "جستجو"}
             className="icon-btn h-10 w-10"
           >
-            {searchOpen ? (
-              <X className="h-5 w-5" />
-            ) : (
-              <Search className="h-5 w-5" />
-            )}
+            {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
           </button>
 
           <UserMenu />
         </div>
       </div>
       {/* Search Bar */}
-      <SearchBar
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-      />
+      <SearchBar open={searchOpen} onClose={() => setSearchOpen(false)} />
     </header>
   );
 }

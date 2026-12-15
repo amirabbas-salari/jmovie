@@ -1,0 +1,16 @@
+Django>=5.2,<6.0
+djangorestframework>=3.15
+djangorestframework-simplejwt>=5.5
+drf-spectacular>=0.28
+django-filter>=25.1
+django-cors-headers>=4.7
+django-redis>=6.0
+dj-database-url>=3.0
+beautifulsoup4>=4.13
+libsql>=0.1.11
+openai>=1.70
+pillow>=11.0
+python-dotenv>=1.1
+redis>=5.2
+requests>=2.32
+whitenoise>=6.9
