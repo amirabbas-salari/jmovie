@@ -3,7 +3,6 @@ from rest_framework.routers import DefaultRouter
 
 from apps.accounts.api.v1.views import (
     EpisodeWatchStatusViewSet,
-    LogoutView,
     MovieUserStatusViewSet,
     MyListIdsView,
     MyListsView,
@@ -11,8 +10,6 @@ from apps.accounts.api.v1.views import (
     SeriesUserStatusViewSet,
     UserListItemViewSet,
     UserListViewSet,
-    UserProfileView,
-    UserRegisterView,
 )
 
 router = DefaultRouter()
@@ -23,9 +20,6 @@ router.register(r"series-statuses", SeriesUserStatusViewSet, basename="series-us
 router.register(r"episode-statuses", EpisodeWatchStatusViewSet, basename="episode-watch-statuses")
 
 urlpatterns = [
-    path("register/", UserRegisterView.as_view(), name="user-register"),
-    path("logout/", LogoutView.as_view(), name="user-logout"),
-    path("profile/", UserProfileView.as_view(), name="user-profile"),
     path("my-lists/", MyListsView.as_view(), name="my-lists"),
     path("my-lists/ids/", MyListIdsView.as_view(), name="my-lists-ids"),
     path("my-lists/toggle/", MyListToggleView.as_view(), name="my-lists-toggle"),

@@ -13,7 +13,7 @@ export const sendAIMessage = async ({ message, conversationId = null, sessionId 
     payload.session_id = sessionId;
   }
 
-  const response = await api.post("/ai/chat/", payload);
+  const response = await api.post("/api/v1/ai/chat/", payload);
 
   return response.data;
 };

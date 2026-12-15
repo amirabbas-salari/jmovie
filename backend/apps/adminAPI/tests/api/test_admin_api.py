@@ -36,44 +36,44 @@ class AdminRBACTest(TestCase):
 
     def test_superadmin_has_full_access(self):
         self.auth(self.superadmin)
-        self.assertEqual(self.client.get("/admin/movies/").status_code, 200)
-        self.assertEqual(self.client.get("/admin/roles/").status_code, 200)
-        me = self.client.get("/admin/me/")
+        self.assertEqual(self.client.get("/api/v1/admin/movies/").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/admin/roles/").status_code, 200)
+        me = self.client.get("/api/v1/admin/me/")
         self.assertEqual(me.data["permissions"], ["*"])
 
     def test_content_admin_can_edit_movies_but_not_roles_or_users(self):
         self.auth(self.content_admin)
-        self.assertEqual(self.client.get("/admin/movies/").status_code, 200)
-        created = self.client.post("/admin/movies/", {
+        self.assertEqual(self.client.get("/api/v1/admin/movies/").status_code, 200)
+        created = self.client.post("/api/v1/admin/movies/", {
             "title": "فیلم جدید", "imdb_id": "tt0000002", "runtime": 90,
         }, format="json")
         self.assertEqual(created.status_code, 201)
         # حذف فیلم مجوزش را ندارد
-        self.assertEqual(self.client.delete(f"/admin/movies/{created.data['id']}/").status_code, 403)
+        self.assertEqual(self.client.delete(f"/api/v1/admin/movies/{created.data['id']}/").status_code, 403)
         # مدیریت نقش و کاربران برای او بسته است
-        self.assertEqual(self.client.get("/admin/roles/").status_code, 403)
-        self.assertEqual(self.client.get("/admin/users/").status_code, 403)
-        self.assertEqual(self.client.get("/admin/permissions/").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/admin/roles/").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/admin/users/").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/admin/permissions/").status_code, 403)
 
     def test_staff_without_permissions_is_denied(self):
         self.auth(self.viewer)
-        self.assertEqual(self.client.get("/admin/movies/").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/admin/movies/").status_code, 403)
         # داشبورد و me برای هر staff باز است
-        self.assertEqual(self.client.get("/admin/me/").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/admin/me/").status_code, 200)
 
     def test_regular_user_cannot_enter_admin(self):
         self.auth(self.regular)
-        self.assertEqual(self.client.get("/admin/movies/").status_code, 403)
-        self.assertEqual(self.client.get("/admin/me/").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/admin/movies/").status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/admin/me/").status_code, 403)
         anon = APIClient()
-        self.assertEqual(anon.get("/admin/movies/").status_code, 401)
+        self.assertEqual(anon.get("/api/v1/admin/movies/").status_code, 401)
 
     def test_only_superadmin_can_assign_roles(self):
         self.auth(self.content_admin)
-        resp = self.client.post(f"/admin/users/{self.viewer.id}/assign_roles/", {"role_ids": []}, format="json")
+        resp = self.client.post(f"/api/v1/admin/users/{self.viewer.id}/assign-roles/", {"role_ids": []}, format="json")
         self.assertIn(resp.status_code, (403, 404))  # اول مجوز view_user ندارد → 403
         self.auth(self.superadmin)
-        resp = self.client.post(f"/admin/users/{self.viewer.id}/assign_roles/", {"role_ids": []}, format="json")
+        resp = self.client.post(f"/api/v1/admin/users/{self.viewer.id}/assign-roles/", {"role_ids": []}, format="json")
         self.assertEqual(resp.status_code, 200)
 
     def test_content_admin_cannot_escalate_privileges_via_user_update(self):
@@ -83,22 +83,22 @@ class AdminRBACTest(TestCase):
         role.permissions.set(Permission.objects.filter(codename__in=["view_user", "change_user"]))
         support.groups.add(role)
         self.auth(support)
-        resp = self.client.patch(f"/admin/users/{support.id}/", {"is_superuser": True}, format="json")
+        resp = self.client.patch(f"/api/v1/admin/users/{support.id}/", {"is_superuser": True}, format="json")
         self.assertEqual(resp.status_code, 403)
         support.refresh_from_db()
         self.assertFalse(support.is_superuser)
 
     def test_dashboard_single_endpoint(self):
         self.auth(self.superadmin)
-        resp = self.client.get("/admin/dashboard/")
+        resp = self.client.get("/api/v1/admin/dashboard/")
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data["stats"]["movies"], 1)
 
     def test_genre_crud_and_audit_log(self):
         self.auth(self.superadmin)
-        created = self.client.post("/admin/genres/", {"name": "اکشن", "slug": "action"}, format="json")
+        created = self.client.post("/api/v1/admin/genres/", {"name": "اکشن", "slug": "action"}, format="json")
         self.assertEqual(created.status_code, 201)
-        logs = self.client.get("/admin/audit-logs/")
+        logs = self.client.get("/api/v1/admin/audit-logs/")
         self.assertEqual(logs.status_code, 200)
         self.assertGreaterEqual(logs.data["count"], 1)
         self.assertTrue(Genre.objects.filter(slug="action").exists())
@@ -114,12 +114,12 @@ class TmdbLookupTest(TestCase):
     def test_lookup_requires_staff(self):
         regular = make_user("plain")
         self.client.force_authenticate(user=regular)
-        self.assertEqual(self.client.get("/admin/tmdb/lookup/", {"type": "movie", "value": "tt1"}).status_code, 403)
+        self.assertEqual(self.client.get("/api/v1/admin/tmdb/lookup/", {"type": "movie", "value": "tt1"}).status_code, 403)
 
     def test_lookup_without_api_key_returns_503(self):
         self.client.force_authenticate(user=self.superadmin)
         with override_settings(TMDB_API_KEY=""):
-            resp = self.client.get("/admin/tmdb/lookup/", {"type": "movie", "value": "tt0816692"})
+            resp = self.client.get("/api/v1/admin/tmdb/lookup/", {"type": "movie", "value": "tt0816692"})
         self.assertEqual(resp.status_code, 503)
 
     def test_lookup_normalizes_and_matches_local(self):
@@ -141,7 +141,7 @@ class TmdbLookupTest(TestCase):
         with override_settings(TMDB_API_KEY="test-key"), \
                 patch("apps.adminAPI.api.v1.views.admin.TMDBClient") as MockClient:
             MockClient.return_value.movie_full_details.return_value = fake_data
-            resp = self.client.get("/admin/tmdb/lookup/", {"type": "movie", "by": "tmdb_id", "value": "27205"})
+            resp = self.client.get("/api/v1/admin/tmdb/lookup/", {"type": "movie", "by": "tmdb_id", "value": "27205"})
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.data["title"], "Inception")
         self.assertEqual(resp.data["imdb_id"], "tt1375666")
@@ -172,7 +172,7 @@ class TmdbLookupTest(TestCase):
         with override_settings(TMDB_API_KEY="test-key"), \
                 patch("apps.adminAPI.api.v1.views.admin.TMDBClient") as MockClient:
             MockClient.return_value.movie_full_details.return_value = fake_data
-            resp = self.client.get("/admin/tmdb/lookup/", {"type": "movie", "by": "tmdb_id", "value": "27206"})
+            resp = self.client.get("/api/v1/admin/tmdb/lookup/", {"type": "movie", "by": "tmdb_id", "value": "27206"})
         self.assertEqual(resp.status_code, 200)
         gallery = resp.data["gallery_images"]
         self.assertEqual(len(gallery), 5)  # سقف ۵ تصویر
@@ -195,7 +195,7 @@ class TmdbLookupTest(TestCase):
             TMDB_IMAGE_BASE_URL="https://cdn.example.com/t/p/",
         ), patch("apps.adminAPI.api.v1.views.admin.TMDBClient") as MockClient:
             MockClient.return_value.movie_full_details.return_value = fake_data
-            resp = self.client.get("/admin/tmdb/lookup/", {"type": "movie", "by": "tmdb_id", "value": "27207"})
+            resp = self.client.get("/api/v1/admin/tmdb/lookup/", {"type": "movie", "by": "tmdb_id", "value": "27207"})
         self.assertEqual(resp.status_code, 200)
         self.assertTrue(resp.data["poster_url"].startswith("https://cdn.example.com/t/p/w500"))
         self.assertEqual(resp.data["gallery_images"], ["https://cdn.example.com/t/p/w1280/bd.jpg"])
@@ -218,7 +218,7 @@ class AdminVipEscalationTest(TestCase):
     def test_staff_cannot_grant_vip(self):
         self.client.force_authenticate(user=self.user_admin)
         res = self.client.patch(
-            f"/admin/users/{self.target.id}/",
+            f"/api/v1/admin/users/{self.target.id}/",
             {"is_vip": True}, format="json",
         )
         self.assertEqual(res.status_code, 403)
@@ -228,7 +228,7 @@ class AdminVipEscalationTest(TestCase):
     def test_superadmin_can_grant_vip(self):
         self.client.force_authenticate(user=self.superadmin)
         res = self.client.patch(
-            f"/admin/users/{self.target.id}/",
+            f"/api/v1/admin/users/{self.target.id}/",
             {"is_vip": True}, format="json",
         )
         self.assertEqual(res.status_code, 200)
@@ -279,29 +279,29 @@ class AdminBulkDeleteTest(TestCase):
         role.permissions.set(Permission.objects.filter(codename__in=["view_movie"]))
         viewer_only.groups.add(role)
         self.client.force_authenticate(user=viewer_only)
-        res = self.client.post("/admin/movies/bulk-delete/", {"ids": [self.m1.id]}, format="json")
+        res = self.client.post("/api/v1/admin/movies/bulk-delete/", {"ids": [self.m1.id]}, format="json")
         self.assertEqual(res.status_code, 403)
         self.assertTrue(Movie.objects.filter(id=self.m1.id).exists())
 
     def test_bulk_delete_movies(self):
         self.client.force_authenticate(user=self.deleter)
-        res = self.client.post("/admin/movies/bulk-delete/", {"ids": [self.m1.id, self.m2.id]}, format="json")
+        res = self.client.post("/api/v1/admin/movies/bulk-delete/", {"ids": [self.m1.id, self.m2.id]}, format="json")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["deleted"], 2)
         self.assertEqual(Movie.objects.count(), 0)
 
     def test_purge_without_downloads_movies(self):
         self.client.force_authenticate(user=self.superadmin)
-        count = self.client.get("/admin/movies/without-downloads-count/")
+        count = self.client.get("/api/v1/admin/movies/without-downloads-count/")
         self.assertEqual(count.data["count"], 1)  # فقط m2
-        res = self.client.post("/admin/movies/purge-without-downloads/")
+        res = self.client.post("/api/v1/admin/movies/purge-without-downloads/")
         self.assertEqual(res.data["deleted"], 1)
         self.assertTrue(Movie.objects.filter(id=self.m1.id).exists())
         self.assertFalse(Movie.objects.filter(id=self.m2.id).exists())
 
     def test_without_downloads_preview_movies_shape(self):
         self.client.force_authenticate(user=self.superadmin)
-        res = self.client.get("/admin/movies/without-downloads/")
+        res = self.client.get("/api/v1/admin/movies/without-downloads/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["count"], 1)  # فقط m2
         self.assertEqual(res.data["results"][0]["title"], "فیلم ۲")
@@ -311,7 +311,7 @@ class AdminBulkDeleteTest(TestCase):
         from apps.adminAPI.models import AdminAuditLog
 
         self.client.force_authenticate(user=self.superadmin)
-        res = self.client.post("/admin/movies/purge-without-downloads/")
+        res = self.client.post("/api/v1/admin/movies/purge-without-downloads/")
         self.assertEqual(res.data["deleted"], 1)
         logs = AdminAuditLog.objects.filter(
             action=AdminAuditLog.ACTION_DELETE, model_label="movies.movie"
@@ -324,7 +324,7 @@ class AdminBulkDeleteTest(TestCase):
 
         self.client.force_authenticate(user=self.superadmin)
         res = self.client.post(
-            "/admin/movies/bulk-delete/",
+            "/api/v1/admin/movies/bulk-delete/",
             {"ids": [self.m1.id, self.m2.id]}, format="json",
         )
         self.assertEqual(res.data["deleted"], 2)
@@ -337,9 +337,9 @@ class AdminBulkDeleteTest(TestCase):
 
     def test_purge_series_keeps_series_with_episode_downloads(self):
         self.client.force_authenticate(user=self.superadmin)
-        count = self.client.get("/admin/series/without-downloads-count/")
+        count = self.client.get("/api/v1/admin/series/without-downloads-count/")
         self.assertEqual(count.data["count"], 1)  # فقط سریال خالی
-        res = self.client.post("/admin/series/purge-without-downloads/")
+        res = self.client.post("/api/v1/admin/series/purge-without-downloads/")
         self.assertEqual(res.data["deleted"], 1)
         from apps.series.models import Series
         self.assertTrue(Series.objects.filter(id=self.s_full.id).exists())
@@ -363,7 +363,7 @@ class AdminMediaRetrieveTest(TestCase):
         SeriesCast.objects.create(
             series=series, person=person, role="actor", character_name="نقش اول"
         )
-        res = self.client.get(f"/admin/series/{series.id}/")
+        res = self.client.get(f"/api/v1/admin/series/{series.id}/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["title"], "سریال تست")
         self.assertEqual(len(res.data["cast"]), 1)
@@ -377,7 +377,7 @@ class AdminMediaRetrieveTest(TestCase):
         MovieCast.objects.create(
             movie=movie, person=person, role="actor", character_name="قهرمان"
         )
-        res = self.client.get(f"/admin/movies/{movie.id}/")
+        res = self.client.get(f"/api/v1/admin/movies/{movie.id}/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(res.data["cast"]), 1)
 
@@ -412,7 +412,7 @@ class AdminSeriesWithoutDownloadsDetectionTest(TestCase):
         )
 
     def _preview_titles(self):
-        res = self.client.get("/admin/series/without-downloads/")
+        res = self.client.get("/api/v1/admin/series/without-downloads/")
         self.assertEqual(res.status_code, 200)
         return res.data, [r["title"] for r in res.data["results"]]
 
@@ -497,7 +497,7 @@ class AdminImportExportTest(TestCase):
     # --- خروجی ---
     def test_export_movie_includes_genres_gallery_downloads(self):
         self.auth()
-        res = self.client.get("/admin/movies/export/")
+        res = self.client.get("/api/v1/admin/movies/export/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["type"], "movie")
         self.assertEqual(res.data["count"], 1)
@@ -509,7 +509,7 @@ class AdminImportExportTest(TestCase):
 
     def test_export_series_includes_seasons_episodes_downloads(self):
         self.auth()
-        res = self.client.get("/admin/series/export/")
+        res = self.client.get("/api/v1/admin/series/export/")
         self.assertEqual(res.status_code, 200)
         item = res.data["items"][0]
         self.assertEqual(item["seasons"][0]["season_number"], 1)
@@ -519,7 +519,7 @@ class AdminImportExportTest(TestCase):
 
     def test_export_can_filter_by_ids(self):
         self.auth()
-        res = self.client.get("/admin/movies/export/", {"ids": "999999"})
+        res = self.client.get("/api/v1/admin/movies/export/", {"ids": "999999"})
         self.assertEqual(res.data["count"], 0)
 
     # --- ورودی: فیلم ---
@@ -539,7 +539,7 @@ class AdminImportExportTest(TestCase):
                 "downloads": [{"quality": "720p", "url": "https://dl.example.com/n.mkv"}],
             }],
         }
-        res = self.client.post("/admin/movies/import/", payload, format="json")
+        res = self.client.post("/api/v1/admin/movies/import/", payload, format="json")
         self.assertEqual(res.status_code, 200)
         self.assertEqual((res.data["created"], res.data["updated"], res.data["skipped"]), (1, 0, 0))
         movie = Movie.objects.get(imdb_id="tt8000010")
@@ -554,7 +554,7 @@ class AdminImportExportTest(TestCase):
         payload = {"items": [{
             "title": "عنوان تازه", "imdb_id": "tt8000001", "runtime": 101,
         }]}
-        res = self.client.post("/admin/movies/import/", payload, format="json")
+        res = self.client.post("/api/v1/admin/movies/import/", payload, format="json")
         self.assertEqual((res.data["created"], res.data["updated"]), (0, 1))
         self.assertEqual(Movie.objects.filter(imdb_id="tt8000001").count(), 1)
         self.movie.refresh_from_db()
@@ -568,13 +568,13 @@ class AdminImportExportTest(TestCase):
             {"title": "بدون آیدی", "runtime": 90},  # imdb_id ندارد → خطا
             {"title": "سالم", "imdb_id": "tt8000011", "runtime": 90},
         ]}
-        res = self.client.post("/admin/movies/import/", payload, format="json")
+        res = self.client.post("/api/v1/admin/movies/import/", payload, format="json")
         self.assertEqual((res.data["created"], res.data["skipped"]), (1, 1))
         self.assertIn("imdb_id", res.data["errors"][0]["error"])
 
     def test_import_rejects_malformed_payload(self):
         self.auth()
-        res = self.client.post("/admin/movies/import/", {"foo": "bar"}, format="json")
+        res = self.client.post("/api/v1/admin/movies/import/", {"foo": "bar"}, format="json")
         self.assertEqual(res.status_code, 400)
 
     # --- ورودی: سریال ---
@@ -591,7 +591,7 @@ class AdminImportExportTest(TestCase):
                 ],
             }],
         }]}
-        res = self.client.post("/admin/series/import/", payload, format="json")
+        res = self.client.post("/api/v1/admin/series/import/", payload, format="json")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["created"], 1)
         from apps.series.models import Series
@@ -602,18 +602,18 @@ class AdminImportExportTest(TestCase):
         ep1 = season.episodes.get(episode_number=1)
         self.assertEqual(ep1.downloads.count(), 1)
         # ایمپورت دوباره = به‌روزرسانی، نه تکراری
-        res = self.client.post("/admin/series/import/", payload, format="json")
+        res = self.client.post("/api/v1/admin/series/import/", payload, format="json")
         self.assertEqual(res.data["updated"], 1)
         self.assertEqual(Series.objects.filter(imdb_id="tt8000020").count(), 1)
         self.assertEqual(season.episodes.count(), 2)
 
     def test_export_import_round_trip_series(self):
         self.auth()
-        exported = self.client.get("/admin/series/export/").data
+        exported = self.client.get("/api/v1/admin/series/export/").data
         from apps.series.models import Series
 
         Series.objects.all().delete()
-        res = self.client.post("/admin/series/import/", exported, format="json")
+        res = self.client.post("/api/v1/admin/series/import/", exported, format="json")
         self.assertEqual(res.data["created"], 1)
         series = Series.objects.get(imdb_id="tt8000002")
         ep = series.seasons.first().episodes.first()
@@ -628,9 +628,9 @@ class AdminImportExportTest(TestCase):
         ))
         viewer.groups.add(role)
         self.auth(viewer)
-        self.assertEqual(self.client.get("/admin/movies/export/").status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/admin/movies/export/").status_code, 200)
         res = self.client.post(
-            "/admin/movies/import/",
+            "/api/v1/admin/movies/import/",
             {"items": [{"title": "x", "imdb_id": "tt8000030", "runtime": 90}]},
             format="json",
         )
@@ -667,7 +667,7 @@ class AdminEpisodeDownloadCrudTest(TestCase):
 
     def test_list_filters_episode_downloads(self):
         res = self.client.get(
-            "/admin/downloads/",
+            "/api/v1/admin/downloads/",
             {"target_type": "episode", "object_id": self.episode.id},
         )
         self.assertEqual(res.status_code, 200)
@@ -678,7 +678,7 @@ class AdminEpisodeDownloadCrudTest(TestCase):
 
     def test_update_episode_download(self):
         res = self.client.patch(
-            f"/admin/downloads/{self.download.id}/",
+            f"/api/v1/admin/downloads/{self.download.id}/",
             {
                 "content_type": "episode",
                 "object_id": self.episode.id,
@@ -698,7 +698,7 @@ class AdminEpisodeDownloadCrudTest(TestCase):
     def test_delete_episode_download(self):
         from apps.downloads.models import Download
 
-        res = self.client.delete(f"/admin/downloads/{self.download.id}/")
+        res = self.client.delete(f"/api/v1/admin/downloads/{self.download.id}/")
         self.assertEqual(res.status_code, 204)
         self.assertFalse(Download.objects.filter(id=self.download.id).exists())
         # خود قسمت و سریال دست‌نخورده می‌مانند
@@ -753,10 +753,10 @@ class AdminDownloadToolsTest(TestCase):
     def test_is_vip_filter(self):
         from apps.downloads.models import Download
 
-        res = self.client.get("/admin/downloads/", {"is_vip": "true"})
+        res = self.client.get("/api/v1/admin/downloads/", {"is_vip": "true"})
         self.assertEqual(res.status_code, 200)
         self.assertEqual([d["id"] for d in self._results(res)], [self.vip_download.id])
-        res = self.client.get("/admin/downloads/", {"is_vip": "false"})
+        res = self.client.get("/api/v1/admin/downloads/", {"is_vip": "false"})
         self.assertEqual(
             {d["id"] for d in self._results(res)},
             {self.normal_download.id}
@@ -764,18 +764,18 @@ class AdminDownloadToolsTest(TestCase):
         )
 
     def test_url_exact_filter(self):
-        res = self.client.get("/admin/downloads/", {"url": self.SHARED_URL})
+        res = self.client.get("/api/v1/admin/downloads/", {"url": self.SHARED_URL})
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(self._results(res)), 2)
         # تطبیق دقیق است؛ زیررشته نباید چیزی برگرداند
-        res = self.client.get("/admin/downloads/", {"url": "shared-file"})
+        res = self.client.get("/api/v1/admin/downloads/", {"url": "shared-file"})
         self.assertEqual(len(self._results(res)), 0)
 
     def test_delete_by_url_removes_all_matches(self):
         from apps.adminAPI.models import AdminAuditLog
         from apps.downloads.models import Download
 
-        res = self.client.post("/admin/downloads/delete-by-url/", {"url": self.SHARED_URL}, format="json")
+        res = self.client.post("/api/v1/admin/downloads/delete-by-url/", {"url": self.SHARED_URL}, format="json")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["deleted"], 2)
         self.assertFalse(Download.objects.filter(url=self.SHARED_URL).exists())
@@ -793,12 +793,12 @@ class AdminDownloadToolsTest(TestCase):
         from apps.downloads.models import Download
 
         res = self.client.post(
-            "/admin/downloads/delete-by-url/",
+            "/api/v1/admin/downloads/delete-by-url/",
             {"url": "https://dl.example.com/none.mkv"}, format="json",
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["deleted"], 0)
-        res = self.client.post("/admin/downloads/delete-by-url/", {}, format="json")
+        res = self.client.post("/api/v1/admin/downloads/delete-by-url/", {}, format="json")
         self.assertEqual(res.status_code, 400)
         self.assertEqual(Download.objects.count(), 4)
 
@@ -808,8 +808,8 @@ class AdminDownloadToolsTest(TestCase):
         role.permissions.set(Permission.objects.filter(codename__in=["view_download"]))
         viewer.groups.add(role)
         self.client.force_authenticate(user=viewer)
-        self.assertEqual(self.client.get("/admin/downloads/", {"is_vip": "true"}).status_code, 200)
-        res = self.client.post("/admin/downloads/delete-by-url/", {"url": self.SHARED_URL}, format="json")
+        self.assertEqual(self.client.get("/api/v1/admin/downloads/", {"is_vip": "true"}).status_code, 200)
+        res = self.client.post("/api/v1/admin/downloads/delete-by-url/", {"url": self.SHARED_URL}, format="json")
         self.assertEqual(res.status_code, 403)
         from apps.downloads.models import Download
 
@@ -856,19 +856,19 @@ class AdminOrphanDownloadsTest(TestCase):
         from apps.adminAPI.models import AdminAuditLog
         from apps.downloads.models import Download
 
-        res = self.client.get("/admin/downloads/orphans-count/")
+        res = self.client.get("/api/v1/admin/downloads/orphans-count/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["count"], 2)
 
-        res = self.client.post("/admin/downloads/purge-orphans/", {}, format="json")
+        res = self.client.post("/api/v1/admin/downloads/purge-orphans/", {}, format="json")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["deleted"], 2)
         # لینک سالم می‌ماند و شمارش صفر می‌شود
         self.assertTrue(Download.objects.filter(id=self.valid_download.id).exists())
         self.assertEqual(Download.objects.count(), 1)
-        self.assertEqual(self.client.get("/admin/downloads/orphans-count/").data["count"], 0)
+        self.assertEqual(self.client.get("/api/v1/admin/downloads/orphans-count/").data["count"], 0)
         # دوباره پاکسازی چیزی حذف نمی‌کند
-        res = self.client.post("/admin/downloads/purge-orphans/", {}, format="json")
+        res = self.client.post("/api/v1/admin/downloads/purge-orphans/", {}, format="json")
         self.assertEqual(res.data["deleted"], 0)
         self.assertEqual(
             AdminAuditLog.objects.filter(
@@ -883,8 +883,8 @@ class AdminOrphanDownloadsTest(TestCase):
         role.permissions.set(Permission.objects.filter(codename__in=["view_download"]))
         viewer.groups.add(role)
         self.client.force_authenticate(user=viewer)
-        self.assertEqual(self.client.get("/admin/downloads/orphans-count/").status_code, 200)
-        res = self.client.post("/admin/downloads/purge-orphans/", {}, format="json")
+        self.assertEqual(self.client.get("/api/v1/admin/downloads/orphans-count/").status_code, 200)
+        res = self.client.post("/api/v1/admin/downloads/purge-orphans/", {}, format="json")
         self.assertEqual(res.status_code, 403)
         from apps.downloads.models import Download
 

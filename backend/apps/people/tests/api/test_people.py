@@ -12,6 +12,6 @@ class PersonAPITest(TestCase):
     def test_list_and_detail_people(self):
         res = self.client.get("/api/v1/people/")
         self.assertEqual(res.status_code, 200)
-        detail = self.client.get("/people/actor-b/")
+        detail = self.client.get("/api/v1/people/actor-b/")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.data["name"], "Actor B")

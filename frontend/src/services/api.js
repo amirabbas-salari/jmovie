@@ -24,7 +24,7 @@ const GET_CACHE_MAX = 80;
 const getCache = new Map();
 
 const PUBLIC_CATALOG_GET_RE =
-  /^\/(?:movies|series|genres|collections|people|search)\/$|^\/(?:genres|collections|people)\/[^/]+\/$/;
+  /^\/api\/v1\/(?:movies|series|genres|collections|people|search)\/$|^\/api\/v1\/(?:genres|collections|people)\/[^/]+\/$/;
 
 function isCacheableGet(url, config) {
   if (config.skipCache) return false;
@@ -115,7 +115,7 @@ api.interceptors.response.use(
     // خطای 401 خودِ اندپوینت‌های توکن (لاگین/رفرش) نباید وارد چرخه‌ی رفرش
     // شود: قبلاً رمز اشتباه → تلاش برای رفرش → ریدایرکت به /login و ریلود
     // صفحه، و کاربر هیچ‌وقت پیام «رمز اشتباه است» را نمی‌دید.
-    const isTokenRequest = (originalRequest?.url || "").includes("/api/token/");
+    const isTokenRequest = (originalRequest?.url || "").includes("/api/v1/auth/token");
     if (err.response?.status === 401 && !originalRequest._retry && !isTokenRequest) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
@@ -131,7 +131,7 @@ api.interceptors.response.use(
 
       return new Promise((resolve, reject) => {
         axios
-          .post(`${import.meta.env.VITE_API_BASE_URL || ""}/api/token/refresh/`, {
+          .post(`${import.meta.env.VITE_API_BASE_URL || ""}/api/v1/auth/token/refresh/`, {
             refresh: getRefreshToken(),
           })
           .then(({ data }) => {

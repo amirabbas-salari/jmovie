@@ -1,7 +1,7 @@
 import api from "./api";
 
 export async function listComments({ contentType, objectId, pageSize = 50, signal } = {}) {
-  const { data } = await api.get("/comments/", {
+  const { data } = await api.get("/api/v1/comments/", {
     signal,
     params: {
       content_type: contentType,
@@ -21,6 +21,6 @@ export async function createComment({ contentType, objectId, text, parent = null
   if (parent) {
     payload.parent = parent;
   }
-  const { data } = await api.post("/comments/", payload);
+  const { data } = await api.post("/api/v1/comments/", payload);
   return data;
 }

@@ -13,11 +13,11 @@ class ContentAgentApiAuthTest(TestCase):
 
     def test_non_staff_forbidden(self):
         self.client.force_authenticate(self.user)
-        res = self.client.get("/agent/settings/")
+        res = self.client.get("/api/v1/admin/agent/settings/")
         self.assertEqual(res.status_code, 403)
 
     def test_superuser_can_read_settings(self):
         self.client.force_authenticate(self.admin)
-        res = self.client.get("/agent/settings/")
+        res = self.client.get("/api/v1/admin/agent/settings/")
         self.assertEqual(res.status_code, 200)
         self.assertIn("max_items_per_run", res.data)

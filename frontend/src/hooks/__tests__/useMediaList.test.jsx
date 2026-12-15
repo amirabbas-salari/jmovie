@@ -22,13 +22,13 @@ describe("useMediaList", () => {
   it("loads paginated list after debounce and maps items", async () => {
     listMediaEndpoint.mockResolvedValueOnce({
       count: 25,
-      next: "/movies/?page=2",
+      next: "/api/v1/movies/?page=2",
       previous: null,
       results: [{ id: 1, title: "Interstellar" }],
     });
 
     const mapper = (m) => ({ ...m, mapped: true });
-    const { result } = renderHook(() => useMediaList("/movies/", mapper));
+    const { result } = renderHook(() => useMediaList("/api/v1/movies/", mapper));
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(450);
@@ -44,7 +44,7 @@ describe("useMediaList", () => {
     listMediaEndpoint.mockResolvedValue({ count: 40, results: [] });
     searchMediaEndpoint.mockResolvedValueOnce([{ id: 7, title: "The Matrix" }]);
 
-    const { result } = renderHook(() => useMediaList("/movies/", (m) => m));
+    const { result } = renderHook(() => useMediaList("/api/v1/movies/", (m) => m));
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(450);
@@ -77,7 +77,7 @@ describe("useMediaList", () => {
     canceled.name = "CanceledError";
     listMediaEndpoint.mockRejectedValueOnce(canceled);
 
-    const { result } = renderHook(() => useMediaList("/movies/", (m) => m));
+    const { result } = renderHook(() => useMediaList("/api/v1/movies/", (m) => m));
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(450);

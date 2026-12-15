@@ -39,7 +39,7 @@ export default function useMediaList(endpoint, mapper) {
   });
 
   const timer = useRef(null);
-  const searchKey = endpoint.replace(/\//g, "");
+  const searchKey = endpoint.split("/").filter(Boolean).pop() || "";
 
   const setFilters = useCallback((updater) => {
     setFiltersState(updater);
