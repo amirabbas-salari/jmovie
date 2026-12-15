@@ -40,7 +40,7 @@ class AdminUserViewSet(AdminModelViewSet):
             raise PermissionDenied("حذف سوپرادمین فقط توسط سوپرادمین مجاز است.")
         super().perform_destroy(instance)
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], url_path="toggle-active")
     def toggle_active(self, request, id=None):
         target = self.get_object()
         if target == request.user:
@@ -51,7 +51,7 @@ class AdminUserViewSet(AdminModelViewSet):
         self._log(request, AdminAuditLog.ACTION_UPDATE, target)
         return Response(self.get_serializer(target).data)
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], url_path="assign-roles")
     def assign_roles(self, request, id=None):
         if not request.user.is_superuser:
             raise PermissionDenied("تعیین سطح دسترسی فقط توسط سوپرادمین انجام می‌شود.")

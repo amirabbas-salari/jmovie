@@ -42,7 +42,7 @@ class CommentModerationSecurityTest(TestCase):
         return [c["text"] for c in response.data["results"]]
 
     def test_anonymous_sees_only_approved_active(self):
-        res = self.client.get("/comments/")
+        res = self.client.get("/api/v1/comments/")
         self.assertEqual(res.status_code, 200)
         texts = self._texts(res)
         self.assertIn("تأیید شده", texts)
@@ -51,17 +51,17 @@ class CommentModerationSecurityTest(TestCase):
 
     def test_author_sees_own_pending_but_others_do_not(self):
         self.client.force_authenticate(self.other)
-        texts = self._texts(self.client.get("/comments/"))
+        texts = self._texts(self.client.get("/api/v1/comments/"))
         self.assertNotIn("در انتظار تأیید", texts)
 
         self.client.force_authenticate(self.author)
-        texts = self._texts(self.client.get("/comments/"))
+        texts = self._texts(self.client.get("/api/v1/comments/"))
         self.assertIn("در انتظار تأیید", texts)
 
     def test_create_rejects_disallowed_content_type(self):
         self.client.force_authenticate(self.author)
         user_ct = ContentType.objects.get_for_model(User)
-        res = self.client.post("/comments/", {
+        res = self.client.post("/api/v1/comments/", {
             "text": "حمله",
             "content_type": user_ct.id,
             "object_id": self.other.id,
@@ -71,7 +71,7 @@ class CommentModerationSecurityTest(TestCase):
     def test_create_accepts_model_name_content_type(self):
         self.client.force_authenticate(self.author)
         res = self.client.post(
-            "/comments/",
+            "/api/v1/comments/",
             {
                 "text": "کامنت با نام مدل",
                 "content_type": "movie",
@@ -91,7 +91,7 @@ class CommentModerationSecurityTest(TestCase):
             content_type=ct, object_id=other_movie.id,
             is_active=True, is_approved=True,
         )
-        res = self.client.post("/comments/", {
+        res = self.client.post("/api/v1/comments/", {
             "text": "پاسخ",
             "parent": foreign_parent.id,
             "content_type": ct.id,

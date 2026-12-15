@@ -32,21 +32,23 @@ class ApiV1ContractsIntegrationTest(TestCase):
         )
         self.series.genres.add(self.genre)
 
-    def test_v1_and_legacy_health_and_catalog_routes(self):
+    def test_v1_health_and_catalog_routes_and_no_legacy_duplicates(self):
         for url in (
             "/health/",
             "/api/v1/health/",
-            "/movies/",
             "/api/v1/movies/",
-            "/series/",
             "/api/v1/series/",
-            "/genres/",
             "/api/v1/genres/",
-            "/search/?q=یکپارچگی",
+            "/api/v1/people/",
+            "/api/v1/collections/",
             "/api/v1/search/?q=یکپارچگی",
         ):
             res = self.client.get(url)
             self.assertEqual(res.status_code, 200, f"Failed for {url}: {res.status_code}")
+
+        for legacy_url in ("/movies/", "/series/", "/genres/", "/search/?q=یکپارچگی"):
+            res = self.client.get(legacy_url)
+            self.assertEqual(res.status_code, 404, f"Legacy route still active: {legacy_url}")
 
     def test_request_id_header_returned_on_responses(self):
         res = self.client.get("/api/v1/health/", HTTP_X_REQUEST_ID="req-integ-123")

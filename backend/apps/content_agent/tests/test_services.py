@@ -96,7 +96,7 @@ class ContentAgentTest(TestCase):
         self.assertEqual(item.status, AgentImportedItem.STATUS_PENDING)
 
         # در API عمومی دیده نمی‌شود
-        res = APIClient().get("/movies/")
+        res = APIClient().get("/api/v1/movies/")
         ids = [m["id"] for m in res.data["results"]]
         self.assertNotIn(draft.id, ids)
 
@@ -118,15 +118,15 @@ class ContentAgentTest(TestCase):
         )
         client.force_authenticate(admin)
 
-        res = client.post(f"/agent/drafts/{item.id}/approve/")
+        res = client.post(f"/api/v1/admin/agent/drafts/{item.id}/approve/")
         self.assertEqual(res.status_code, 200)
         draft = Movie.objects.get(tmdb_id=999001)
         self.assertTrue(draft.is_active)
         # حالا عمومی دیده می‌شود
-        ids = [m["id"] for m in APIClient().get("/movies/").data["results"]]
+        ids = [m["id"] for m in APIClient().get("/api/v1/movies/").data["results"]]
         self.assertIn(draft.id, ids)
 
-        client.post(f"/agent/drafts/{item.id}/reject/")
+        client.post(f"/api/v1/admin/agent/drafts/{item.id}/reject/")
         self.assertFalse(Movie.objects.get(tmdb_id=999001).is_active)
 
         # اجرای بعدی نباید دوباره بیاورد (لیست سیاه)
@@ -136,10 +136,10 @@ class ContentAgentTest(TestCase):
 
     def test_agent_endpoints_require_staff(self):
         client = APIClient()
-        self.assertEqual(client.get("/agent/drafts/").status_code, 401)
+        self.assertEqual(client.get("/api/v1/admin/agent/drafts/").status_code, 401)
         user = User.objects.create_user(username="u1", password="Str0ng!Pass123")
         client.force_authenticate(user)
-        self.assertEqual(client.get("/agent/drafts/").status_code, 403)
+        self.assertEqual(client.get("/api/v1/admin/agent/drafts/").status_code, 403)
 
 
 SITEMAP_XML = """<?xml version="1.0" encoding="UTF-8"?>
@@ -410,17 +410,17 @@ class DownloadSourceTest(TestCase):
         )
         client = APIClient()
         client.force_authenticate(admin)
-        res = client.post(f"/agent/drafts/{item.id}/fetch-downloads/")
+        res = client.post(f"/api/v1/admin/agent/drafts/{item.id}/fetch-downloads/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["summary"]["created"], 2)
         self.assertEqual(res.data["item"]["downloads_count"], 2)
         # تلاش دوباره تکراری نمی‌سازد
-        res2 = client.post(f"/agent/drafts/{item.id}/fetch-downloads/")
+        res2 = client.post(f"/api/v1/admin/agent/drafts/{item.id}/fetch-downloads/")
         self.assertEqual(res2.data["summary"]["created"], 0)
 
         # تأیید پیش‌نویسی که اثرش حذف شده باید خطای روشن بدهد
         movie.delete()
-        res3 = client.post(f"/agent/drafts/{item.id}/approve/")
+        res3 = client.post(f"/api/v1/admin/agent/drafts/{item.id}/approve/")
         self.assertEqual(res3.status_code, 400)
 
 
@@ -693,13 +693,13 @@ class MediaTypeFilterTest(TestCase):
         )
         client = APIClient()
         client.force_authenticate(admin)
-        res = client.patch("/agent/settings/", {"media_types": ["series"]}, format="json")
+        res = client.patch("/api/v1/admin/agent/settings/", {"media_types": ["series"]}, format="json")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["media_types"], ["series"])
-        res = client.get("/agent/settings/")
+        res = client.get("/api/v1/admin/agent/settings/")
         self.assertEqual(res.data["media_types"], ["series"])
         # مقادیر نامعتبر از فهرست حذف می‌شوند
-        res = client.patch("/agent/settings/", {"media_types": ["movie", "book"]}, format="json")
+        res = client.patch("/api/v1/admin/agent/settings/", {"media_types": ["movie", "book"]}, format="json")
         self.assertEqual(res.data["media_types"], ["movie"])
 
 
@@ -1163,7 +1163,7 @@ class ImportByImdbApiTest(TestCase):
 
     def test_import_series_endpoint(self):
         res = self.client.post(
-            "/agent/import-by-imdb/", {"imdb_id": "tt9990101"}, format="json"
+            "/api/v1/admin/agent/import-by-imdb/", {"imdb_id": "tt9990101"}, format="json"
         )
         self.assertEqual(res.status_code, 201)
         self.assertEqual(res.data["item"]["media_type"], "series")
@@ -1174,7 +1174,7 @@ class ImportByImdbApiTest(TestCase):
         # بار دوم: تکراری دیگر بن‌بست 409 نیست؛ گرفتن لینک‌های اثر موجود
         # دوباره تلاش می‌شود و نتیجه‌اش در همان پاسخ برمی‌گردد.
         res2 = self.client.post(
-            "/agent/import-by-imdb/", {"imdb_id": "tt9990101"}, format="json"
+            "/api/v1/admin/agent/import-by-imdb/", {"imdb_id": "tt9990101"}, format="json"
         )
         self.assertEqual(res2.status_code, 200)
         self.assertTrue(res2.data["already_exists"])
@@ -1185,16 +1185,16 @@ class ImportByImdbApiTest(TestCase):
 
     def test_import_endpoint_validation_and_not_found(self):
         res = self.client.post(
-            "/agent/import-by-imdb/", {"imdb_id": "hello"}, format="json"
+            "/api/v1/admin/agent/import-by-imdb/", {"imdb_id": "hello"}, format="json"
         )
         self.assertEqual(res.status_code, 400)
         res = self.client.post(
-            "/agent/import-by-imdb/", {"imdb_id": "tt0000000"}, format="json"
+            "/api/v1/admin/agent/import-by-imdb/", {"imdb_id": "tt0000000"}, format="json"
         )
         self.assertEqual(res.status_code, 404)
         # نوع اجباری اشتباه: این IMDb سریال است، نه فیلم
         res = self.client.post(
-            "/agent/import-by-imdb/",
+            "/api/v1/admin/agent/import-by-imdb/",
             {"imdb_id": "tt9990101", "media_type": "movie"}, format="json",
         )
         self.assertEqual(res.status_code, 404)
@@ -1206,7 +1206,7 @@ class ImportByImdbApiTest(TestCase):
         )
         self.client.force_authenticate(staff)
         res = self.client.post(
-            "/agent/import-by-imdb/", {"imdb_id": "tt9990101"}, format="json"
+            "/api/v1/admin/agent/import-by-imdb/", {"imdb_id": "tt9990101"}, format="json"
         )
         self.assertEqual(res.status_code, 403)
         self.assertFalse(Series.objects.exists())

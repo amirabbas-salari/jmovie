@@ -26,7 +26,7 @@ class MyListsApiTests(TestCase):
         )
 
     def toggle(self, **payload):
-        return self.client.post("/accounts/my-lists/toggle/", payload, format="json")
+        return self.client.post("/api/v1/accounts/my-lists/toggle/", payload, format="json")
 
     def test_toggle_requires_auth(self):
         res = self.toggle(media_type="movie", media_id=self.movie.id, list="favorite")
@@ -75,7 +75,7 @@ class MyListsApiTests(TestCase):
         self.toggle(media_type="movie", media_id=self.movie.id, list="favorite")
         self.toggle(media_type="series", media_id=self.series.id, list="watchlist")
 
-        res = self.client.get("/accounts/my-lists/")
+        res = self.client.get("/api/v1/accounts/my-lists/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(res.data["favorite"]), 1)
         self.assertEqual(res.data["favorite"][0]["media_type"], "movie")
@@ -85,14 +85,14 @@ class MyListsApiTests(TestCase):
         self.assertEqual(res.data["watched"], [])
 
         self.client.force_authenticate(self.other)
-        res = self.client.get("/accounts/my-lists/")
+        res = self.client.get("/api/v1/accounts/my-lists/")
         self.assertEqual(res.data["favorite"], [])
         self.assertEqual(res.data["watchlist"], [])
 
     def test_ids_endpoint(self):
         self.client.force_authenticate(self.user)
         self.toggle(media_type="series", media_id=self.series.id, list="favorite")
-        res = self.client.get("/accounts/my-lists/ids/")
+        res = self.client.get("/api/v1/accounts/my-lists/ids/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data["favorite"]["series"], [self.series.id])
         self.assertEqual(res.data["favorite"]["movie"], [])
@@ -107,7 +107,7 @@ class AuthErrorMessagesTest(TestCase):
 
     def test_login_wrong_password_returns_persian_error(self):
         res = self.client.post(
-            "/api/token/",
+            "/api/v1/auth/token/",
             {"username": "authuser", "password": "wrong-pass"},
             format="json",
         )
@@ -116,7 +116,7 @@ class AuthErrorMessagesTest(TestCase):
 
     def test_login_unknown_user_returns_same_persian_error(self):
         res = self.client.post(
-            "/api/token/",
+            "/api/v1/auth/token/",
             {"username": "no_such_user", "password": "whatever1"},
             format="json",
         )
@@ -125,7 +125,7 @@ class AuthErrorMessagesTest(TestCase):
 
     def test_login_success_returns_tokens(self):
         res = self.client.post(
-            "/api/token/",
+            "/api/v1/auth/token/",
             {"username": "authuser", "password": "Str0ng!Pass123"},
             format="json",
         )
@@ -140,7 +140,7 @@ class AuthErrorMessagesTest(TestCase):
         self.assertEqual(res.data["username"], "authuser")
 
     def test_register_duplicate_username_persian_error(self):
-        res = self.client.post("/accounts/register/", {
+        res = self.client.post("/api/v1/auth/register/", {
             "username": "authuser", "email": "new@test.ir",
             "password": "Str0ng!Pass123", "password2": "Str0ng!Pass123",
         }, format="json")
@@ -148,7 +148,7 @@ class AuthErrorMessagesTest(TestCase):
         self.assertIn("قبلاً ثبت شده", str(res.data["username"][0]))
 
     def test_register_duplicate_email_persian_error(self):
-        res = self.client.post("/accounts/register/", {
+        res = self.client.post("/api/v1/auth/register/", {
             "username": "another", "email": "auth@test.ir",
             "password": "Str0ng!Pass123", "password2": "Str0ng!Pass123",
         }, format="json")
@@ -156,7 +156,7 @@ class AuthErrorMessagesTest(TestCase):
         self.assertIn("قبلاً ثبت شده", str(res.data["email"][0]))
 
     def test_register_weak_password_persian_error(self):
-        res = self.client.post("/accounts/register/", {
+        res = self.client.post("/api/v1/auth/register/", {
             "username": "weakuser", "email": "weak@test.ir",
             "password": "123", "password2": "123",
         }, format="json")
@@ -164,7 +164,7 @@ class AuthErrorMessagesTest(TestCase):
         self.assertIn("کوتاه", str(res.data["password"][0]))
 
     def test_register_password_mismatch_persian_error(self):
-        res = self.client.post("/accounts/register/", {
+        res = self.client.post("/api/v1/auth/register/", {
             "username": "mismatch", "email": "mm@test.ir",
             "password": "Str0ng!Pass123", "password2": "Str0ng!Pass124",
         }, format="json")
@@ -172,7 +172,7 @@ class AuthErrorMessagesTest(TestCase):
         self.assertIn("مطابقت", str(res.data["password2"][0]))
 
     def test_register_success(self):
-        res = self.client.post("/accounts/register/", {
+        res = self.client.post("/api/v1/auth/register/", {
             "username": "newuser", "email": "new2@test.ir",
             "password": "Str0ng!Pass123", "password2": "Str0ng!Pass123",
         }, format="json")
@@ -181,7 +181,7 @@ class AuthErrorMessagesTest(TestCase):
 
     def test_logout_blacklists_refresh_token(self):
         tok = self.client.post(
-            "/api/token/",
+            "/api/v1/auth/token/",
             {"username": "authuser", "password": "Str0ng!Pass123"},
             format="json",
         )
@@ -193,7 +193,7 @@ class AuthErrorMessagesTest(TestCase):
         logout_res = self.client.post("/api/v1/auth/logout/", {"refresh": refresh}, format="json")
         self.assertEqual(logout_res.status_code, 200)
 
-        refresh_res = self.client.post("/api/token/refresh/", {"refresh": refresh}, format="json")
+        refresh_res = self.client.post("/api/v1/auth/token/refresh/", {"refresh": refresh}, format="json")
         self.assertEqual(refresh_res.status_code, 401)
 
     def test_custom_user_list_items_flat_and_nested_isolation(self):
@@ -211,7 +211,7 @@ class AuthErrorMessagesTest(TestCase):
 
         self.client.force_authenticate(self.user)
         nested = self.client.post(
-            f"/accounts/lists/{my_list.id}/items/",
+            f"/api/v1/accounts/lists/{my_list.id}/items/",
             {"content_type": ct.id, "object_id": movie.id},
             format="json",
         )
@@ -219,14 +219,14 @@ class AuthErrorMessagesTest(TestCase):
 
         movie2 = Movie.objects.create(title="List Movie 2", imdb_id="tt0000912", runtime=95)
         flat = self.client.post(
-            "/accounts/list-items/",
+            "/api/v1/accounts/list-items/",
             {"user_list": my_list.id, "content_type": ct.id, "object_id": movie2.id},
             format="json",
         )
         self.assertEqual(flat.status_code, 201)
 
         forbidden = self.client.post(
-            "/accounts/list-items/",
+            "/api/v1/accounts/list-items/",
             {"user_list": other_list.id, "content_type": ct.id, "object_id": movie.id},
             format="json",
         )

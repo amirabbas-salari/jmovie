@@ -3,26 +3,12 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 
-// در توسعه، درخواست‌های API از طریق پروکسی وایت به بک‌اند لوکال می‌روند
-// تا نیازی به ست‌کردن VITE_API_BASE_URL و درگیرشدن با CORS نباشد.
+// در توسعه، درخواست‌های API (/api/v1/...) از طریق پروکسی وایت به بک‌اند لوکال
+// می‌روند تا نیازی به ست‌کردن VITE_API_BASE_URL و درگیرشدن با CORS نباشد و مسیرهای
+// SPA مثل /movies، /series و /admin با API تداخل پیدا نکنند.
 // در production مقدار VITE_API_BASE_URL از محیط خوانده می‌شود.
 const API_PROXY = Object.fromEntries(
-  [
-    "/admin",
-    "/accounts",
-    "/movies",
-    "/series",
-    "/genres",
-    "/comments",
-    "/people",
-    "/collections",
-    "/search",
-    "/ai",
-    "/api",
-    "/media",
-    "/agent",
-    "/support",
-  ].map((path) => [path, { target: "http://localhost:8000", changeOrigin: true }])
+  ["/api", "/media"].map((path) => [path, { target: "http://localhost:8000", changeOrigin: true }])
 );
 
 export default defineConfig({

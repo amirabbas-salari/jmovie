@@ -72,11 +72,11 @@ async function main() {
   );
 
   const sources = [
-    { endpoint: "/movies/", prefix: "/movie/", priority: "0.8", changefreq: "weekly" },
-    { endpoint: "/series/", prefix: "/series/", priority: "0.8", changefreq: "weekly" },
-    { endpoint: "/collections/", prefix: "/collection/", priority: "0.7", changefreq: "weekly" },
-    { endpoint: "/genres/", prefix: "/genre/", priority: "0.6", changefreq: "weekly" },
-    { endpoint: "/people/", prefix: "/person/", priority: "0.5", changefreq: "monthly" },
+    { endpoint: "/api/v1/movies/", prefix: "/movie/", priority: "0.8", changefreq: "weekly" },
+    { endpoint: "/api/v1/series/", prefix: "/series/", priority: "0.8", changefreq: "weekly" },
+    { endpoint: "/api/v1/collections/", prefix: "/collection/", priority: "0.7", changefreq: "weekly" },
+    { endpoint: "/api/v1/genres/", prefix: "/genre/", priority: "0.6", changefreq: "weekly" },
+    { endpoint: "/api/v1/people/", prefix: "/person/", priority: "0.5", changefreq: "monthly" },
   ];
 
   for (const src of sources) {

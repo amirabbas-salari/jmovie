@@ -15,7 +15,7 @@ class CollectionAPITest(TestCase):
         self.assertEqual(res.status_code, 200)
         slugs = [c["slug"] for c in res.data["results"]]
         self.assertEqual(slugs, ["best"])
-        detail = self.client.get("/collections/best/")
+        detail = self.client.get("/api/v1/collections/best/")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(detail.data["slug"], "best")
-        self.assertEqual(self.client.get("/collections/draft/").status_code, 404)
+        self.assertEqual(self.client.get("/api/v1/collections/draft/").status_code, 404)

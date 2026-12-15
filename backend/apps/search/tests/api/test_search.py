@@ -12,14 +12,14 @@ class SearchApiTest(TestCase):
         Series.objects.create(title="Dark", imdb_id="tt5753856", is_active=True)
 
     def test_global_search_empty_returns_empty_lists(self):
-        res = self.client.get("/search/")
+        res = self.client.get("/api/v1/search/")
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.data, {"movies": [], "series": [], "people": []})
 
     def test_movie_and_series_search(self):
-        m = self.client.get("/search/movies/?q=Inception")
+        m = self.client.get("/api/v1/search/movies/?q=Inception")
         self.assertEqual(m.status_code, 200)
         self.assertEqual(len(m.data), 1)
-        s = self.client.get("/search/series/?q=Dark")
+        s = self.client.get("/api/v1/search/series/?q=Dark")
         self.assertEqual(s.status_code, 200)
         self.assertEqual(len(s.data), 1)

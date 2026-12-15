@@ -21,7 +21,7 @@ class GenreAPITest(TestCase):
         self.assertIn("action", slugs)
         self.assertNotIn("hidden", slugs)
 
-        detail = self.client.get("/genres/action/")
+        detail = self.client.get("/api/v1/genres/action/")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(len(detail.data["movies"]), 1)
         self.assertEqual(detail.data["movies"][0]["title"], "A")

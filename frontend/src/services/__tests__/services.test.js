@@ -25,7 +25,7 @@ describe("frontend services", () => {
 
       const result = await listComments({ contentType: "movie", objectId: 42 });
 
-      expect(api.get).toHaveBeenCalledWith("/comments/", {
+      expect(api.get).toHaveBeenCalledWith("/api/v1/comments/", {
         signal: undefined,
         params: { content_type: "movie", object_id: 42, page_size: 50 },
       });
@@ -41,7 +41,7 @@ describe("frontend services", () => {
         text: "  خوب بود  ",
       });
 
-      expect(api.post).toHaveBeenCalledWith("/comments/", {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/comments/", {
         content_type: "series",
         object_id: 7,
         text: "خوب بود",
@@ -56,23 +56,23 @@ describe("frontend services", () => {
       expect(api.post).not.toHaveBeenCalled();
     });
 
-    it("posts refresh token to /api/v1/accounts/logout/ and ignores errors", async () => {
+    it("posts refresh token to /api/v1/auth/logout/ and ignores errors", async () => {
       api.post.mockRejectedValueOnce(new Error("network"));
 
       await expect(logout("refresh-xyz")).resolves.toBeUndefined();
-      expect(api.post).toHaveBeenCalledWith("/api/v1/accounts/logout/", {
+      expect(api.post).toHaveBeenCalledWith("/api/v1/auth/logout/", {
         refresh: "refresh-xyz",
       });
     });
   });
 
   describe("catalogService.searchMediaEndpoint", () => {
-    it("normalizes endpoint slashes to /search/<key>/", async () => {
+    it("normalizes endpoint slashes to /api/v1/search/<key>/", async () => {
       api.get.mockResolvedValueOnce({ data: [] });
 
-      await searchMediaEndpoint("/movies/", { q: "matrix" });
+      await searchMediaEndpoint("/api/v1/movies/", { q: "matrix" });
 
-      expect(api.get).toHaveBeenCalledWith("/search/movies/", {
+      expect(api.get).toHaveBeenCalledWith("/api/v1/search/movies/", {
         params: { q: "matrix" },
       });
     });

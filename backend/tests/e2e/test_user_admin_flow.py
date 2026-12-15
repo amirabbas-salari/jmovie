@@ -20,7 +20,7 @@ class UserAndAdminE2EFlowTest(TestCase):
     def test_end_to_end_user_register_login_list_comment_support_and_admin_moderation(self):
         # 1. Register user
         reg = self.client.post(
-            "/api/v1/accounts/register/",
+            "/api/v1/auth/register/",
             {
                 "username": "e2euser",
                 "email": "e2e@test.ir",
@@ -31,16 +31,16 @@ class UserAndAdminE2EFlowTest(TestCase):
         )
         self.assertEqual(reg.status_code, 201)
 
-        # 2. Obtain JWT token & verify /api/me/
+        # 2. Obtain JWT token & verify /api/v1/auth/me/
         tok = self.client.post(
-            "/api/token/",
+            "/api/v1/auth/token/",
             {"username": "e2euser", "password": "Str0ng!Pass123"},
             format="json",
         )
         self.assertEqual(tok.status_code, 200)
         access = tok.data["access"]
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
-        me = self.client.get("/api/me/")
+        me = self.client.get("/api/v1/auth/me/")
         self.assertEqual(me.status_code, 200)
         self.assertEqual(me.data["username"], "e2euser")
 
@@ -65,7 +65,7 @@ class UserAndAdminE2EFlowTest(TestCase):
         self.client.force_authenticate(user_obj)
         movie_ct = ContentType.objects.get_for_model(Movie)
         comment_res = self.client.post(
-            "/comments/",
+            "/api/v1/comments/",
             {"content_type": movie_ct.id, "object_id": movie_id, "text": "عالی بود!"},
             format="json",
         )
@@ -73,7 +73,7 @@ class UserAndAdminE2EFlowTest(TestCase):
         comment_id = comment_res.data["id"]
 
         support_res = self.client.post(
-            "/support/messages/",
+            "/api/v1/support/messages/",
             {"category": "report", "message": "گزارش تست", "subject": "لینک"},
             format="json",
         )

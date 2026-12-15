@@ -27,8 +27,8 @@ describe("api GET cache", () => {
     const c1 = new AbortController();
     const c2 = new AbortController();
 
-    const r1 = await api.get("/movies/", { params: { page: 1 }, signal: c1.signal });
-    const r2 = await api.get("/movies/", { params: { page: 1 }, signal: c2.signal });
+    const r1 = await api.get("/api/v1/movies/", { params: { page: 1 }, signal: c1.signal });
+    const r2 = await api.get("/api/v1/movies/", { params: { page: 1 }, signal: c2.signal });
 
     expect(adapter).toHaveBeenCalledTimes(1);
     expect(r1.data).toEqual({ results: [{ id: 1 }] });
@@ -46,8 +46,8 @@ describe("api GET cache", () => {
     api.defaults.adapter = adapter;
     saveTokens({ access: "access-token", refresh: "refresh-token" });
 
-    await api.get("/accounts/profile/");
-    await api.get("/accounts/profile/");
+    await api.get("/api/v1/auth/me/");
+    await api.get("/api/v1/auth/me/");
 
     expect(adapter).toHaveBeenCalledTimes(2);
   });
